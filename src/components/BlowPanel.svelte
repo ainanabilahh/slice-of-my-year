@@ -1,36 +1,13 @@
 <script>
   import { evening } from '../lib/evening.svelte.js';
-  import { canUseMic, listen } from '../lib/mic.js';
 
   let { onmake } = $props();
-
-  let micOn = $state(false);
-  let note = $state(null);
-  let here = true;
-  $effect(() => () => (here = false));
 
   function hold(e) {
     e.preventDefault();
     evening.blowing = true;
   }
   const letGo = () => (evening.blowing = false);
-
-  async function useMic() {
-    micOn = true;
-    const waiting = () => here && evening.lit && evening.out.length < evening.count;
-    try {
-      await listen({
-        onReady: () => (note = 'Mic is on. Blow at your phone! Nothing is recorded.'),
-        onLevel: (loudness) => (evening.blowing = loudness > 0.09),
-        keepGoing: waiting,
-      });
-      if (waiting()) note = 'Mic is off. Try again, or hold the button.';
-    } catch {
-      note = 'The mic is not available. Hold the button instead.';
-    }
-    evening.blowing = false;
-    micOn = false;
-  }
 </script>
 
 <h2>{evening.count} candles, {evening.count} moments. Blow!</h2>
@@ -51,14 +28,9 @@
   >
     Hold to blow
   </button>
-  {#if canUseMic}
-    <button class="q" onclick={useMic} disabled={micOn}>Blow into the mic</button>
-  {/if}
 </div>
 <p>
-  {#if note}
-    {note}
-  {:else if evening.viewing}
+  {#if evening.viewing}
     Someone made this cake and shared it with you.
   {:else if evening.own}
     Keep holding until they are all out.

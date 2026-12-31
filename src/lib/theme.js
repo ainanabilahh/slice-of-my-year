@@ -1,4 +1,4 @@
-import { inkOn, lum, rgb, tone } from './colors.js';
+import { inkOn, lum, rgb } from './colors.js';
 
 const byCandlelight = (hex, amount) =>
   '#' +
@@ -15,8 +15,7 @@ export function roomColours(look, lit) {
   const bg = lit ? byCandlelight(look.b, 0.1) : look.b;
   return {
     '--bg': bg,
-    '--table': lit ? byCandlelight(look.b, 0.2) : tone(bg, -0.06),
-    '--ink': lit ? '#fff3e2' : inkOn(tone(bg, -0.03)),
+    '--ink': lit ? '#fff3e2' : inkOn(bg),
     'color-scheme': lum(bg) > 0.18 ? 'light' : 'dark',
   };
 }

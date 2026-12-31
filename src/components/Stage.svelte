@@ -11,7 +11,7 @@
     return { x, y };
   }
   function start(e) {
-    if (evening.screen?.name !== 'cut' || evening.moving) return;
+    if (!['cut', 'win'].includes(evening.screen?.name) || evening.moving) return;
     from = onCake(e);
     e.currentTarget.setPointerCapture(e.pointerId);
   }

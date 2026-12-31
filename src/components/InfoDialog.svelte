@@ -25,10 +25,6 @@
       private about someone else, or copied from someone else's work.
     </li>
     <li>
-      <b>The mic is optional.</b> It only measures how loud you blow, while the candles are lit. Nothing is recorded
-      or sent.
-    </li>
-    <li>
       <b>No account, no ads, no cookies set by this page.</b> The fonts load from Google, so Google can see your
       IP address. The company hosting this site may keep normal visitor logs.
     </li>

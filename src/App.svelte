@@ -2,16 +2,19 @@
   import { evening } from './lib/evening.svelte.js';
   import { fromLink } from './lib/link.js';
   import { roomColours } from './lib/theme.js';
+  import { TAGLINE } from './lib/words.js';
   import Editor from './components/Editor.svelte';
   import InfoDialog from './components/InfoDialog.svelte';
   import Panel from './components/Panel.svelte';
   import PictureDialog from './components/PictureDialog.svelte';
   import ShareDialog from './components/ShareDialog.svelte';
   import Stage from './components/Stage.svelte';
+  import VideoDialog from './components/VideoDialog.svelte';
 
   let editor, pictures, panel;
   let showInfo = $state(false);
   let showShare = $state(false);
+  let showVideo = $state(false);
 
   const mine = $derived(evening.own && !evening.viewing);
 
@@ -30,7 +33,10 @@
 
 <main>
   <header>
-    <h1>{evening.cake.name}</h1>
+    <div>
+      <h1>{evening.cake.name}</h1>
+      <p>{TAGLINE}</p>
+    </div>
     <button class={{ q: mine }} onclick={() => editor.edit()}>{mine ? 'Edit' : 'Make yours'}</button>
   </header>
   <Stage />
@@ -38,6 +44,7 @@
     bind:this={panel}
     onmake={() => editor.edit()}
     onshare={() => (showShare = true)}
+    onvideo={() => (showVideo = true)}
     onpicture={(kind) => pictures.show(kind)}
   />
   <footer>
@@ -49,6 +56,7 @@
 <Editor bind:this={editor} />
 <PictureDialog bind:this={pictures} onchangewish={() => panel.askForWish()} />
 <ShareDialog bind:open={showShare} />
+<VideoDialog bind:open={showVideo} />
 <InfoDialog bind:open={showInfo} />
 
 <style>
@@ -57,7 +65,6 @@
     min-height: 100%;
     display: grid;
     grid-template-rows: auto minmax(260px, 1fr) auto auto;
-    background: linear-gradient(transparent 62%, var(--table) 62%);
   }
   header {
     position: relative;
@@ -72,6 +79,10 @@
     font-size: clamp(30px, 8vw, 46px);
     overflow-wrap: anywhere;
   }
+  header p {
+    margin-top: 6px;
+    text-wrap: balance;
+  }
   header button {
     flex: none;
     padding: 8px 16px;
@@ -79,8 +90,6 @@
   footer {
     position: relative;
     z-index: 1;
-    background: var(--table);
-    transition: background 0.7s;
     padding: 0 20px 18px;
     text-align: center;
     font-size: 13px;

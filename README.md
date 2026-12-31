@@ -17,16 +17,17 @@ Needs Node 22.12 or newer.
 
 Built with [Svelte](https://svelte.dev) and Vite.
 
-| Path                                    | What it does                                         |
-| --------------------------------------- | ---------------------------------------------------- |
-| `src/App.svelte`                        | The whole page, start reading here                   |
-| `src/lib/evening.svelte.js`             | What is happening now: candles, slices, wish         |
-| `src/components/Cake.svelte`            | Draws the cake from its slices, toppings and candles |
-| `src/components/Panel.svelte`           | The words and buttons under the cake                 |
-| `src/components/Editor.svelte`          | Make or edit a cake                                  |
-| `src/lib/pictures.js`                   | The receipt, titles and voucher images               |
-| `src/lib/link.js`, `src/lib/storage.js` | Share links and saved cakes                          |
-| `src/lib/geometry.js`                   | The maths behind each slice                          |
+| Path                                       | What it does                                         |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `src/App.svelte`                           | The whole page, start reading here                   |
+| `src/lib/evening.svelte.js`                | What is happening now: candles, slices, wish         |
+| `src/components/Cake.svelte`               | Draws the cake from its slices, toppings and candles |
+| `src/components/Panel.svelte`              | The words and buttons under the cake                 |
+| `src/components/Editor.svelte`             | Make or edit a cake                                  |
+| `src/lib/pictures.js`                      | The cake, receipt and voucher images                 |
+| `src/lib/film.js`, `src/lib/storyboard.js` | Makes the video, and what happens in it              |
+| `src/lib/link.js`, `src/lib/storage.js`    | Share links and saved cakes                          |
+| `src/lib/geometry.js`                      | The maths behind each slice                          |
 
 To add a flavour, edit `src/lib/flavours.js`. To add a topping, edit `src/lib/toppings.js`.
 

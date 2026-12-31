@@ -1,7 +1,6 @@
 /* Shared by every component. Styles for one component live inside it. */
 :root {
   --bg: #3b0d2b;
-  --table: #54153d;
   --ink: #fff3e2;
   --head: Grandstander, 'Trebuchet MS', sans-serif;
 }

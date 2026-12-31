@@ -1,5 +1,5 @@
 import { tone } from './colors.js';
-import { FILLINGS, SPONGES } from './flavours.js';
+import { SPONGES, filling } from './flavours.js';
 
 // The cake is a squashed cylinder. Angles are in degrees and 90 faces the viewer.
 export const CENTRE = { x: 200, y: 248 };
@@ -53,7 +53,7 @@ export function sliceShapes(cake, i, startAngle, at, light) {
     const layers = [
       [0, 0.36, sponge],
       [0.36, 0.42, '#fff6ec'],
-      [0.42, 0.54, FILLINGS[i % FILLINGS.length]],
+      [0.42, 0.54, filling(look)],
       [0.54, 0.6, '#fff6ec'],
       [0.6, 0.93, sponge],
       [0.93, 1, icing],

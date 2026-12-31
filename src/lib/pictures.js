@@ -1,7 +1,5 @@
 import { flushSync, mount, unmount } from 'svelte';
 import Cake from '../components/Cake.svelte';
-import CakeWithToppings from '../components/CakeWithToppings.svelte';
-import { inkOn } from './colors.js';
 import { turnTo } from './geometry.js';
 
 // The three pictures a person can keep. Each one is drawn on a canvas around the same Cake
@@ -46,6 +44,19 @@ const finished = async (canvas, details) => ({
   src: canvas.toDataURL('image/png'),
   blob: await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')),
 });
+
+// Just the cake, nothing a person wrote
+export async function cakePicture(cake) {
+  const im = await toImage(Cake, { cake, viewBox: '-10 2 420 420', width: 1080, height: 1080 });
+  const { canvas, g } = await blankCanvas(1080, 1080, cake.look.b);
+  g.drawImage(im, 0, 0, 1080, 1080);
+  return finished(canvas, {
+    kind: 'cake',
+    filename: `just-cake-${cake.year}.png`,
+    alt: 'Your cake on its own',
+    message: 'Just the cake, no words. Press and hold to save it, or take a screenshot.',
+  });
+}
 
 export async function receiptPicture(cake, wish) {
   const im = await toImage(Cake, { cake, width: 1000, height: 1125 });
@@ -119,51 +130,6 @@ export async function receiptPicture(cake, wish) {
     filename: `cake-receipt-${cake.year}.png`,
     alt: 'Bakery receipt with the list of moments',
     message: 'Press and hold the image to save it, or take a screenshot.',
-  });
-}
-
-export async function titlesPicture(cake) {
-  const n = cake.wins.length;
-  const st = Math.min(140, 760 / n);
-  const y0 = 1080 + (760 - n * st) / 2;
-  const rad = st * 0.42;
-  const im = await toImage(CakeWithToppings, { cake, top: y0, spacing: st, radius: rad });
-  const { canvas, g } = await blankCanvas(1080, 1920, cake.look.b);
-  g.drawImage(im, 0, 0, 1080, 1920);
-  g.fillStyle = inkOn(cake.look.b);
-  let z = 96;
-  g.textAlign = 'center';
-  do g.font = '800 ' + z + 'px Grandstander,"Trebuchet MS",sans-serif';
-  while (g.measureText(cake.name).width > 940 && --z > 30);
-  g.fillText(cake.name, 540, 200);
-  g.textAlign = 'left';
-  const X = 170 + rad + 30,
-    W = 1000 - X;
-  cake.wins.forEach((w, i) => {
-    let s = Math.min(50, st * 0.5),
-      ls;
-    const wrap = () => {
-      ls = [];
-      let l = '';
-      for (const p of w.t.split(/\s+/)) {
-        if (l && g.measureText(l + ' ' + p).width > W) (ls.push(l), (l = p));
-        else l = l ? l + ' ' + p : p;
-      }
-      ls.push(l);
-    };
-    do {
-      g.font = '700 ' + s + 'px Figtree,system-ui,sans-serif';
-      wrap();
-    } while ((ls.length * s * 1.12 > st * 0.92 || ls.some((l) => g.measureText(l).width > W)) && --s > 16);
-    ls.forEach((l, k) =>
-      g.fillText(l, X, y0 + (i + 0.5) * st - (ls.length - 1) * s * 0.56 + k * s * 1.12 + s * 0.35),
-    );
-  });
-  return finished(canvas, {
-    kind: 'titles',
-    filename: `cake-${cake.year}.png`,
-    alt: 'Your cake with the title of each moment',
-    message: 'Titles only, no stories. Press and hold to save it, or take a screenshot.',
   });
 }
 

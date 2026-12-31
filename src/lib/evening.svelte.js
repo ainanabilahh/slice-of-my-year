@@ -19,7 +19,7 @@ class Evening {
   viewing = $state(false); // the cake came from someone's link
 
   lit = $state(true);
-  // What the panel shows: lit, cut, win, wish or end. null while the lights come on.
+  // What the panel shows: lit, cut, win, wish or end. null while the cake moves.
   screen = $state.raw({ name: 'lit', i: 0 });
 
   now = $state(0);
@@ -115,25 +115,32 @@ class Evening {
     this.#show('cut');
   }
 
+  // One tap or swipe: clears the last slice away, then cuts the one behind it
   async cut() {
-    if (this.moving || this.screen?.name !== 'cut') return;
+    const { name } = this.screen ?? {};
+    if (this.moving || (name !== 'cut' && name !== 'win')) return;
+    this.screen = null; // nothing to tap until the slice has landed
+    if (name === 'win') {
+      if (!(await this.#clearPlate())) return;
+      if (this.#i === this.count) {
+        if (this.wish || this.viewing) this.finish();
+        else this.#show('wish');
+        return;
+      }
+    }
     this.pullOut.set(0, NOW);
     this.slideOff.set(0, NOW);
     this.pulled = this.#i;
-    if (!(await this.#move(() => this.pullOut.set(1, over(850))))) return;
+    if (!(await this.#move(() => this.pullOut.set(1, over(700))))) return;
     this.#show('win');
   }
 
-  async next() {
-    if (this.moving || this.screen?.name !== 'win') return;
-    if (!(await this.#move(() => this.slideOff.set(420, over(380))))) return;
+  async #clearPlate() {
+    if (!(await this.#move(() => this.slideOff.set(420, over(300))))) return false;
     this.gone = new Set([...this.gone, this.#i]);
     this.pulled = null;
     this.#i++;
-    if (!(await this.#move(() => this.turn.set(turnTo(this.cake, this.#i), over(550))))) return;
-    if (this.#i < this.count) this.#show('cut');
-    else if (this.wish || this.viewing) this.finish();
-    else this.#show('wish');
+    return this.#move(() => this.turn.set(turnTo(this.cake, this.#i), over(400)));
   }
 
   askForWish() {

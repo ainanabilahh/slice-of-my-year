@@ -1,9 +1,9 @@
 <script>
   import { evening } from '../lib/evening.svelte.js';
-  import { inClaude } from '../lib/mic.js';
+  import { inClaude } from '../lib/viewer.js';
   import BlowPanel from './BlowPanel.svelte';
 
-  let { onmake, onshare, onpicture } = $props();
+  let { onmake, onshare, onpicture, onvideo } = $props();
 
   let wishText = $state('');
   let wishBox = $state();
@@ -36,16 +36,22 @@
     {#if screen?.name === 'lit'}
       <BlowPanel {onmake} />
     {:else if screen?.name === 'cut'}
-      <h2>{screen.i ? 'Cut another one' : 'Something is hiding inside'}</h2>
+      <h2>Something is hiding inside</h2>
       <button onclick={() => evening.cut()}>Cut this slice</button>
-      <p>Or swipe across the cake. Slices left: {evening.count - screen.i}.</p>
+      <p>Or swipe across the cake. Slices left: {evening.count}.</p>
     {:else if screen?.name === 'win'}
       {const moment = $derived(evening.cake.wins[screen.i])}
       <h2>{moment.t}</h2>
       {#if moment.s}<p>{moment.s}</p>{/if}
-      <button onclick={() => evening.next()}>
-        {screen.i < evening.count - 1 ? 'Next slice' : 'Last slice'}
-      </button>
+      {const left = $derived(evening.count - 1 - screen.i)}
+      {#if left}
+        <button onclick={() => evening.cut()}>Cut the next slice</button>
+        <p>Or swipe across the cake. Slices left: {left}.</p>
+      {:else}
+        <button onclick={() => evening.cut()}>
+          {evening.wish || evening.viewing ? 'See the whole cake' : `Cut the ${year + 1} slice`}
+        </button>
+      {/if}
     {:else if screen?.name === 'wish'}
       <h2>This slice is for {year + 1}</h2>
       <label for="wish">What do you want to celebrate next year?</label>
@@ -74,7 +80,8 @@
         </p>
         <div class="row">
           {#if canShare}<button onclick={onshare}>Share cake</button>{/if}
-          <button class={{ q: canShare }} onclick={() => onpicture('titles')}>Save {year} as image</button>
+          <button class={{ q: canShare }} onclick={() => onpicture('cake')}>Save {year} as image</button>
+          <button class="q" onclick={onvideo}>Make a video</button>
           <button class="q" onclick={() => evening.replay()}>Replay</button>
           <button class="q" onclick={() => (evening.wish ? onpicture('voucher') : askForWish())}>
             {evening.wish ? `Save ${year + 1} voucher` : `Fill the ${year + 1} slice`}
@@ -96,8 +103,6 @@
     justify-items: center;
     align-content: start;
     min-height: 212px;
-    background: var(--table);
-    transition: background 0.7s;
   }
   section :global(h2) {
     font-size: clamp(25px, 6.5vw, 36px);

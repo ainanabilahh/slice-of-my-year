@@ -1,7 +1,7 @@
 <script>
-  import { inClaude } from '../lib/mic.js';
+  import { inClaude } from '../lib/viewer.js';
   import { evening } from '../lib/evening.svelte.js';
-  import { receiptPicture, titlesPicture, voucherPicture } from '../lib/pictures.js';
+  import { cakePicture, receiptPicture, voucherPicture } from '../lib/pictures.js';
   import Dialog from './Dialog.svelte';
 
   let { onchangewish } = $props();
@@ -10,7 +10,8 @@
   let picture = $state.raw();
   let message = $state('');
 
-  const draw = { receipt: receiptPicture, titles: titlesPicture, voucher: voucherPicture };
+  const draw = { cake: cakePicture, receipt: receiptPicture, voucher: voucherPicture };
+  const styles = { cake: 'Just the cake', receipt: 'Receipt style' };
 
   export async function show(kind) {
     picture = await draw[kind](evening.cake, evening.wish);
@@ -40,10 +41,10 @@
     {#if !inClaude}<button onclick={save}>Save image</button>{/if}
     {#if picture.kind === 'voucher'}
       <button class="q" onclick={changeWish}>Change wish</button>
-    {:else if picture.kind === 'receipt'}
-      <button class="q" onclick={() => show('titles')}>Cake with titles</button>
     {:else}
-      <button class="q" onclick={() => show('receipt')}>Receipt style</button>
+      {#each Object.entries(styles) as [kind, name] (kind)}
+        {#if kind !== picture.kind}<button class="q" onclick={() => show(kind)}>{name}</button>{/if}
+      {/each}
     {/if}
     <button class="q" onclick={() => (open = false)}>Close</button>
   </div>
