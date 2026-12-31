@@ -7,7 +7,6 @@
   let { open = $bindable(false) } = $props();
 
   let step = $state('choose'); // choose, making, ready, failed or unsupported
-  let withMoments = $state(false);
   let progress = $state(0);
   let file = $state.raw();
   let url = $state('');
@@ -42,7 +41,6 @@
         return;
       }
       const made = await film(evening.cake, {
-        withMoments,
         signal: mine.signal,
         onProgress: (done) => (progress = done),
       });
@@ -78,10 +76,10 @@
 <Dialog bind:open label="Your video">
   {#if step === 'choose'}
     <h2>Make a video</h2>
-    <p>A short clip of your cake being cut, sized for Instagram Stories. It is made on your device.</p>
-    <label class="choice">
-      <input type="checkbox" bind:checked={withMoments} /> Show my moments and their stories
-    </label>
+    <p>
+      A short clip of your cake being cut, sized for Instagram Stories. It shows all your moments and stories,
+      so check them before you post it. The video is made on your device.
+    </p>
     <div class="row">
       <button onclick={make}>Make the video</button>
       <button class="secondary" onclick={() => (open = false)}>Close</button>
@@ -116,20 +114,6 @@
 </Dialog>
 
 <style>
-  .choice {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    margin-top: 10px;
-  }
-  .choice input {
-    width: 24px;
-    height: 24px;
-    min-height: 0;
-    flex: none;
-    accent-color: #3b0d2b;
-  }
   progress {
     width: 100%;
     height: 16px;

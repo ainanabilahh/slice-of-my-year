@@ -14,10 +14,9 @@ const ENDING = 2.6;
 
 const LONGEST = 58; // Instagram cuts a Story at 60 seconds
 
-// How long each slice stays on its plate. With words, long enough to read them.
-function holds(cake, withMoments) {
+// How long each slice stays on its plate, long enough to read its words
+function holds(cake) {
   const { moments } = cake;
-  if (!withMoments) return moments.map(() => (moments.length > 5 ? 0.9 : 1.3)); // big cakes move on sooner
   const reading = moments.map(({ title, story }) =>
     Math.max(1.6, 0.8 + 0.045 * (title.length + story.length)),
   );
@@ -28,9 +27,9 @@ function holds(cake, withMoments) {
 
 const mix = (from, to, progress) => from + (to - from) * cubicInOut(progress);
 
-export function storyboard(cake, { withMoments = false } = {}) {
+export function storyboard(cake) {
   const count = cake.moments.length;
-  const hold = holds(cake, withMoments);
+  const hold = holds(cake);
   const eaten = (i) => new Set(Array.from({ length: i }, (_, j) => j));
   const start = turnTo(cake, 0) + 20;
   const lightsOn = BURN + BLOW;
@@ -77,7 +76,16 @@ export function storyboard(cake, { withMoments = false } = {}) {
   }
 
   const ending = parts.reduce((sum, part) => sum + part.lasts, 0);
-  parts.push({ lasts: ENDING, show: () => ({ confetti: ending }) });
+  // Only next year's slice is left, and the camera comes closer
+  parts.push({
+    lasts: ENDING,
+    show: (progress) => ({
+      turn: turnTo(cake, count),
+      gone: eaten(count),
+      confetti: ending,
+      close: cubicInOut(Math.min(1, progress * 3)),
+    }),
+  });
 
   return {
     length: ending + ENDING,
@@ -89,12 +97,13 @@ export function storyboard(cake, { withMoments = false } = {}) {
         begins += part.lasts;
       }
       const progress = Math.min(1, (time - begins) / part.lasts);
-      const { room = 1, ...scene } = part.show(progress, time);
+      const { room = 1, close = 0, ...scene } = part.show(progress, time);
       // Text comes in softly at the start of a part
       const fade = Math.min(1, (time - begins) / 0.2);
       return {
         scene: { ...scene, now: time },
         room,
+        close,
         moment: part.moment,
         isEnd: part === parts.at(-1),
         fade,

@@ -2,7 +2,7 @@
 class Sound {
   on = $state(false);
   #audio;
-  #noise; // one second of hiss, shaped into breath, puffs and cuts
+  #noise; // one second of hiss, shaped into breath and cuts
   #breath;
 
   // Browsers only allow sound after a tap, so this has to run from the button itself
@@ -43,7 +43,7 @@ class Sound {
     volume.gain.value = 0;
     source.connect(filter).connect(volume).connect(this.#audio.destination);
     source.start();
-    return { source, filter, volume };
+    return { source, volume };
   }
 
   // Up quickly, then away
@@ -68,32 +68,27 @@ class Sound {
   breathe(blowing) {
     if (this.#breath && !blowing) {
       const { source, volume } = this.#breath;
-      volume.gain.setTargetAtTime(0, this.#audio.currentTime, 0.08);
-      source.stop(this.#audio.currentTime + 0.5);
+      volume.gain.setTargetAtTime(0, this.#audio.currentTime, 0.15);
+      source.stop(this.#audio.currentTime + 1);
       this.#breath = undefined;
     } else if (blowing && !this.#breath && this.#ready()) {
-      this.#breath = this.#hiss('bandpass', 700);
-      this.#breath.volume.gain.setTargetAtTime(0.16, this.#audio.currentTime, 0.12);
+      this.#breath = this.#hiss('lowpass', 700);
+      this.#breath.volume.gain.setTargetAtTime(0.1, this.#audio.currentTime, 0.25);
     }
   }
 
-  candleOut() {
+  // A soft swish through the cream, then one music box note. Each slice plays a higher note than the last.
+  cut(slice) {
     if (!this.#ready()) return;
     const start = this.#audio.currentTime;
-    const { source, volume } = this.#hiss('lowpass', 500);
-    this.#fade(volume, 0.3, start, 0.18);
-    source.stop(start + 0.2);
-  }
-
-  // The knife through the cream, then the plate
-  cut() {
-    if (!this.#ready()) return;
-    const start = this.#audio.currentTime;
-    const { source, filter, volume } = this.#hiss('lowpass', 2400);
-    filter.frequency.exponentialRampToValueAtTime(300, start + 0.35);
-    this.#fade(volume, 0.14, start, 0.4);
-    source.stop(start + 0.45);
-    this.#note(150, 0.25, start + 0.32, 0.22).frequency.exponentialRampToValueAtTime(70, start + 0.5);
+    const { source, volume } = this.#hiss('lowpass', 900);
+    volume.gain.setTargetAtTime(0.05, start, 0.06);
+    volume.gain.setTargetAtTime(0, start + 0.2, 0.07);
+    source.stop(start + 0.7);
+    const steps = [0, 2, 4, 7, 9][slice % 5] + 12 * Math.floor(slice / 5);
+    const note = 392 * 2 ** (steps / 12);
+    this.#note(note, 0.1, start + 0.35, 1.1);
+    this.#note(note * 2, 0.025, start + 0.35, 0.6);
   }
 
   // A small music box at the end

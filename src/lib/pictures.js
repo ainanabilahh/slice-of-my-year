@@ -1,8 +1,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import Cake from '../components/Cake.svelte';
+import { inkOn } from './colours.js';
 import { turnTo } from './geometry.js';
 import { charactersOf } from './text.js';
-import { lineUnder } from './words.js';
+import { CREDIT, lineUnder } from './words.js';
 
 // The three pictures a person can keep. Each one is drawn on a canvas around the same Cake
 // component that the page shows.
@@ -47,16 +48,31 @@ const finished = async (canvas, details) => ({
   blob: await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')),
 });
 
-// Just the cake, nothing a person wrote
+// The cake with its name, but none of the moments
 export async function cakePicture(cake) {
-  const image = await toImage(Cake, { cake, viewBox: '-10 2 420 420', width: 1080, height: 1080 });
-  const { canvas, g } = await blankCanvas(1080, 1080, cake.look.background);
-  g.drawImage(image, 0, 0, 1080, 1080);
+  const image = await toImage(Cake, {
+    cake,
+    viewBox: '11 -45 378 472.5',
+    width: 1080,
+    height: 1350,
+  });
+  const { canvas, g } = await blankCanvas(1080, 1350, cake.look.background);
+  g.drawImage(image, 0, 0, 1080, 1350);
+  g.fillStyle = inkOn(cake.look.background);
+  g.textAlign = 'center';
+  const write = (text, y, size, font) => {
+    do g.font = font.replace('SIZE', size + 'px');
+    while (g.measureText(text).width > 960 && --size > 16);
+    g.fillText(text, 540, y);
+  };
+  write(cake.name, 196, 114, '800 SIZE Grandstander,"Trebuchet MS",sans-serif');
+  write(lineUnder(cake), 274, 46, '600 SIZE Figtree,system-ui,sans-serif');
+  write(CREDIT, 1284, 32, '600 SIZE Figtree,system-ui,sans-serif');
   return finished(canvas, {
     kind: 'cake',
-    filename: `just-cake-${cake.year}.png`,
-    alt: 'Your cake on its own',
-    message: 'Just the cake, no words. Press and hold to save it, or take a screenshot.',
+    filename: `cake-${cake.year}.png`,
+    alt: 'Your cake with its name',
+    message: 'Your moments are not on this one. Press and hold to save it, or take a screenshot.',
   });
 }
 

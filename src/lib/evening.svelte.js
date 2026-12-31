@@ -104,7 +104,6 @@ class Evening {
     this.now = seconds();
     this.#blown += duration;
     const out = Math.min(this.count, Math.floor(this.#blown / Math.min(0.38, 3 / this.count)));
-    if (out > this.out.length) sound.candleOut();
     this.out = Array.from({ length: out }, (_, j) => this.out[j] ?? this.now);
     this.light.set(0.8 - (0.35 * out) / this.count, NOW);
     if (out === this.count) {
@@ -141,7 +140,7 @@ class Evening {
     this.pullOut.set(0, NOW);
     this.slideOff.set(0, NOW);
     this.pulled = this.#i;
-    sound.cut();
+    sound.cut(this.#i);
     if (!(await this.#move(() => this.pullOut.set(1, over(700))))) return;
     this.#show('win');
   }

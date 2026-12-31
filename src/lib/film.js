@@ -82,15 +82,11 @@ function signature(g, colour) {
 }
 
 // Where the camera looks: left, top, width and height
-const CAKE_ONLY = [0, -95, 400, 711.1];
 const COVER_VIEW = [-10, -111, 420, 746.7]; // close up, for the opening and the ending
 const SERVING_VIEW = [-30, -70, 460, 817.8]; // further back, with room for the plate and the words
 
-function view({ withMoments, isCover, room }) {
-  if (!withMoments) return CAKE_ONLY.join(' ');
-  if (isCover) return COVER_VIEW.join(' ');
-  return COVER_VIEW.map((from, i) => from + (SERVING_VIEW[i] - from) * room).join(' ');
-}
+// From close up, at 0, to further back, at 1
+const view = (distance) => COVER_VIEW.map((from, i) => from + (SERVING_VIEW[i] - from) * distance).join(' ');
 
 const loadTools = () => import('./mp4.js');
 
@@ -101,9 +97,9 @@ export async function canFilm() {
   return canEncodeVideo('avc', { width: WIDTH, height: HEIGHT });
 }
 
-export async function film(cake, { withMoments, onProgress, signal }) {
+export async function film(cake, { onProgress, signal }) {
   const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality } = await loadTools();
-  const story = storyboard(cake, { withMoments });
+  const story = storyboard(cake);
   const night = roomColours(cake.look, true);
   const day = cake.look.background;
 
@@ -139,10 +135,10 @@ export async function film(cake, { withMoments, onProgress, signal }) {
     await output.start();
     for (let i = 0; i < frames; i++) {
       signal?.throwIfAborted();
-      const { scene, room, moment, isEnd, fade } = story.at(i / FPS);
+      const { scene, room, close, moment, isEnd, fade } = story.at(i / FPS);
 
       const isCover = scene.lit || isEnd;
-      camera.show({ ...scene, viewBox: view({ withMoments, isCover, room }) });
+      camera.show({ ...scene, viewBox: view(room * (1 - close)) });
       flushSync();
       const drawing = camera.drawing();
       if (drawing !== lastDrawing) image = await toImage(drawing); // nothing to redraw while the cake rests
@@ -152,20 +148,23 @@ export async function film(cake, { withMoments, onProgress, signal }) {
       g.fillRect(0, 0, WIDTH, HEIGHT);
       g.drawImage(image, 0, 0, WIDTH, HEIGHT);
       signature(g, blend(night['--ink'], inkOn(day), room));
-      if (withMoments) {
-        const text = { opacity: fade, colour: inkOn(day), isCover };
-        if (scene.lit) {
-          caption(g, {
-            title: cake.name,
-            story: lineUnder(cake),
-            colour: night['--ink'],
-            opacity: 1,
-            isCover,
-          });
-        } else if (moment !== undefined) {
-          caption(g, { ...text, ...cake.moments[moment] });
-        } else if (isEnd) caption(g, { ...text, title: cake.name, story: 'Made it through the year.' });
-      }
+      const text = { opacity: fade, colour: inkOn(day), isCover };
+      if (scene.lit) {
+        caption(g, {
+          title: cake.name,
+          story: lineUnder(cake),
+          colour: night['--ink'],
+          opacity: 1,
+          isCover,
+        });
+      } else if (moment !== undefined) {
+        caption(g, { ...text, ...cake.moments[moment] });
+      } else if (isEnd)
+        caption(g, {
+          ...text,
+          title: `Made it through ${cake.year}`,
+          story: `One slice left, for ${cake.year + 1}.`,
+        });
 
       await video.add(i / FPS, 1 / FPS);
       onProgress?.((i + 1) / frames);

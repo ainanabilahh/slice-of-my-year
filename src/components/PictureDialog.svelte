@@ -11,7 +11,7 @@
   let message = $state('');
 
   const draw = { cake: cakePicture, receipt: receiptPicture, voucher: voucherPicture };
-  const styles = { cake: 'Just the cake', receipt: 'Receipt style' };
+  const styles = { cake: 'Cake style', receipt: 'Receipt style' };
 
   let wanted; // the drawing we are waiting for, if any
 

@@ -13,8 +13,8 @@
       cannot be taken back. Leave out phone numbers, addresses, ID numbers and other people's secrets.
     </li>
     <li>
-      <b>Images show what you wrote.</b> Your {evening.cake.year + 1} wish is not in the link, but it is printed
-      on your wish image.
+      <b>Images and videos show what you wrote.</b> Your {evening.cake.year + 1} wish is not in the link, but it
+      is printed on your wish image.
     </li>
     <li>
       <b>Save what you want to keep.</b> Your cake is stored in this browser only. It can disappear if you clear
