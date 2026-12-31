@@ -3,7 +3,7 @@ import FilmedCake from '../components/FilmedCake.svelte';
 import { inkOn, rgb } from './colors.js';
 import { storyboard } from './storyboard.js';
 import { roomColours } from './theme.js';
-import { TAGLINE } from './words.js';
+import { CREDIT, TAGLINE } from './words.js';
 
 // Makes an MP4 of the cake being cut, one picture at a time, in the browser. Nothing is uploaded.
 
@@ -67,6 +67,16 @@ function caption(g, { title, story, colour, opacity, isCover }) {
   g.globalAlpha = opacity;
   const below = write(g, title, isCover ? 1270 : 1250, isCover ? COVER : TITLE);
   if (story?.trim()) write(g, story, below + 14, isCover ? COVER_LINE : STORY);
+  g.globalAlpha = 1;
+}
+
+// Low enough to stay clear of the longest story
+function signature(g, colour) {
+  g.fillStyle = colour;
+  g.globalAlpha = 0.75;
+  g.font = '600 36px Figtree, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText(CREDIT, WIDTH / 2, 1770);
   g.globalAlpha = 1;
 }
 
@@ -140,10 +150,17 @@ export async function film(cake, { withMoments, onProgress, signal }) {
       g.fillStyle = blend(night['--bg'], day, room);
       g.fillRect(0, 0, WIDTH, HEIGHT);
       g.drawImage(image, 0, 0, WIDTH, HEIGHT);
+      signature(g, blend(night['--ink'], inkOn(day), room));
       if (withMoments) {
         const text = { opacity: fade, colour: inkOn(day), isCover };
         if (scene.lit) {
-          caption(g, { title: cake.name, story: TAGLINE, colour: night['--ink'], opacity: 1, isCover });
+          caption(g, {
+            title: cake.name,
+            story: cake.line || TAGLINE,
+            colour: night['--ink'],
+            opacity: 1,
+            isCover,
+          });
         } else if (moment !== undefined) {
           const { t, s } = cake.wins[moment];
           caption(g, { ...text, title: t, story: s });

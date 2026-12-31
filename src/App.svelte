@@ -35,7 +35,7 @@
   <header>
     <div>
       <h1>{evening.cake.name}</h1>
-      <p>{TAGLINE}</p>
+      <p>{evening.cake.line || TAGLINE}</p>
     </div>
     <button class={{ q: mine }} onclick={() => editor.edit()}>{mine ? 'Edit' : 'Make yours'}</button>
   </header>

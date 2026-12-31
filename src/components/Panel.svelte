@@ -49,16 +49,21 @@
         <p>Or swipe across the cake. Slices left: {left}.</p>
       {:else}
         <button onclick={() => evening.cut()}>
-          {evening.wish || evening.viewing ? 'See the whole cake' : `Cut the ${year + 1} slice`}
+          {evening.viewing ? 'See the whole cake' : `Cut the ${year + 1} slice`}
         </button>
       {/if}
     {:else if screen?.name === 'wish'}
       <h2>This slice is for {year + 1}</h2>
-      <label for="wish">What do you want to celebrate next year?</label>
-      <textarea id="wish" maxlength="200" bind:value={wishText} bind:this={wishBox}></textarea>
+      <label for="wish">What do you hope to celebrate next year?</label>
+      <textarea
+        id="wish"
+        maxlength="200"
+        placeholder="Write your wish here"
+        bind:value={wishText}
+        bind:this={wishBox}></textarea>
       <div class="row">
-        <button onclick={saveWish}>Save as a voucher</button>
-        <button class="q" onclick={() => evening.finish()}>Not now</button>
+        <button onclick={saveWish}>Save my wish</button>
+        <button class="q" onclick={() => evening.finish()}>{evening.wish ? 'Keep it' : 'Not now'}</button>
       </div>
     {:else if screen?.name === 'end'}
       <h2>{evening.count} moments. What a sweet year.</h2>
@@ -75,7 +80,7 @@
           {:else if wishDayCame}
             Your {year + 1} wish: {evening.wish}
           {:else}
-            Keep your {year + 1} voucher image somewhere safe. This page may not remember your wish.
+            Save your {year + 1} wish as an image, then look back next December to see if it came true.
           {/if}
         </p>
         <div class="row">
@@ -84,7 +89,7 @@
           <button class="q" onclick={onvideo}>Make a video</button>
           <button class="q" onclick={() => evening.replay()}>Replay</button>
           <button class="q" onclick={() => (evening.wish ? onpicture('voucher') : askForWish())}>
-            {evening.wish ? `Save ${year + 1} voucher` : `Fill the ${year + 1} slice`}
+            {evening.wish ? `See my ${year + 1} wish` : `Fill the ${year + 1} slice`}
           </button>
         </div>
       {/if}

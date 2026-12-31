@@ -20,6 +20,11 @@ const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
 const topOK = (k) =>
   typeof k === 'string' &&
   (Object.hasOwn(TOPPINGS, k) || (k.startsWith('e:') && k.length > 2 && k.length < 20));
+export const goodYear = (year) => {
+  const y = Math.trunc(+year);
+  return y >= 2000 && y <= 2098 ? y : THIS_YEAR;
+};
+
 // One for each month
 export const MOST_MOMENTS = 12;
 
@@ -27,11 +32,13 @@ export const MOST_MOMENTS = 12;
 export const clean = (c) => {
   if (!c || !Array.isArray(c.wins) || c.wins.length < 2) return null;
   const l = c.look || {},
-    d = SAMPLE.look,
-    y = Math.trunc(+c.year);
+    d = SAMPLE.look;
   return {
     name: String(c.name || 'My cake').slice(0, 28),
-    year: y >= 2000 && y <= 2098 ? y : THIS_YEAR,
+    line: String(c.line || '')
+      .trim()
+      .slice(0, 50),
+    year: goodYear(c.year),
     look: {
       f: hex(l.f, d.f),
       s: hex(l.s, d.s),

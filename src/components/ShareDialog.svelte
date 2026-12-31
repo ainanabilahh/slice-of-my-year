@@ -7,7 +7,7 @@
 
   let message = $state('');
   let box = $state();
-  const link = $derived(open ? `${location.href.split('#')[0]}#k=${pack(evening.cake)}` : '');
+  const link = $derived(open ? `${location.href.split('#')[0]}${pack(evening.cake)}` : '');
 
   $effect(() => {
     if (open) message = '';

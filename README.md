@@ -24,7 +24,7 @@ Built with [Svelte](https://svelte.dev) and Vite.
 | `src/components/Cake.svelte`               | Draws the cake from its slices, toppings and candles |
 | `src/components/Panel.svelte`              | The words and buttons under the cake                 |
 | `src/components/Editor.svelte`             | Make or edit a cake                                  |
-| `src/lib/pictures.js`                      | The cake, receipt and voucher images                 |
+| `src/lib/pictures.js`                      | The cake, receipt and wish images                    |
 | `src/lib/film.js`, `src/lib/storyboard.js` | Makes the video, and what happens in it              |
 | `src/lib/link.js`, `src/lib/storage.js`    | Share links and saved cakes                          |
 | `src/lib/geometry.js`                      | The maths behind each slice                          |

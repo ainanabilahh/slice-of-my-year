@@ -14,7 +14,7 @@
     </li>
     <li>
       <b>Images show what you wrote.</b> Your {evening.cake.year + 1} wish is not in the link, but it is printed
-      on the voucher image.
+      on your wish image.
     </li>
     <li>
       <b>Save what you want to keep.</b> Your cake is stored in this browser only. It can disappear if you clear
@@ -30,13 +30,20 @@
     </li>
     <li>
       <b>Just for fun.</b> This is a free personal project, offered as it is, and not connected to any brand. The
-      receipt and voucher are pretend and have no value.
+      receipt is pretend and has no value.
+    </li>
+    <li>
+      <b>Made with open-source tools.</b> See the
+      <a href="./licenses.txt" target="_blank" rel="noreferrer">licences and credits</a>.
     </li>
   </ul>
   <div class="row"><button onclick={() => (open = false)}>Got it</button></div>
 </Dialog>
 
 <style>
+  a {
+    color: inherit;
+  }
   ul {
     padding-left: 20px;
     margin: 0;

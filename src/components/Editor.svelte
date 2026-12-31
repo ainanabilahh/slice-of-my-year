@@ -3,31 +3,38 @@
   import { evening } from '../lib/evening.svelte.js';
   import { FLAVOURS, SPONGES, flavour } from '../lib/flavours.js';
   import { THIS_YEAR } from '../lib/sample.js';
-  import { MOST_MOMENTS, clean, loadMine } from '../lib/storage.js';
+  import { MOST_MOMENTS, clean, goodYear, loadMine } from '../lib/storage.js';
   import { TOPPINGS } from '../lib/toppings.js';
+  import { TAGLINE } from '../lib/words.js';
   import Cake from './Cake.svelte';
   import Dialog from './Dialog.svelte';
 
   let open = $state(false);
   let name = $state('');
+  let line = $state('');
   let year = $state(THIS_YEAR);
   let look = $state({});
   let moments = $state([]);
   let missing = $state(false);
+  let unfinished = false; // closed without Done or Cancel, so what they typed is still here
 
-  const cakeYear = $derived(Math.trunc(+year) || THIS_YEAR);
-  const usualName = $derived(`Slice of my ${cakeYear}`);
-  const draft = $derived({ name: name.trim() || usualName, year: cakeYear, look, wins: moments });
+  const nameFor = (y) => `Slice of my ${y}`;
+  const cakeYear = $derived(goodYear(year));
+  const usualName = $derived(nameFor(cakeYear));
+  const draft = $derived({ name: name.trim() || usualName, line, year: cakeYear, look, wins: moments });
 
   export function edit() {
     if (evening.moving) return;
+    open = true;
+    if (unfinished) return;
+    unfinished = true;
     const mine = loadMine();
-    name = mine?.name ?? '';
+    name = mine && mine.name !== nameFor(mine.year) ? mine.name : ''; // the usual name follows the year
+    line = mine?.line ?? '';
     year = mine?.year ?? THIS_YEAR;
     look = { ...(mine ?? evening.cake).look };
     moments = mine?.wins ?? ['star', 'heart', 'cup'].map((k) => ({ k, t: '', s: '' }));
     missing = false;
-    open = true;
   }
 
   const isPicked = (f) => Object.entries(flavour(f)).every(([key, value]) => look[key] === value);
@@ -57,11 +64,17 @@
     moments.splice(i - 1, 0, ...moments.splice(i, 1));
   }
 
+  function cancel() {
+    unfinished = false;
+    open = false;
+  }
+
   function save() {
     const empty = moments.findIndex((moment) => !moment.t.trim());
     missing = empty >= 0;
     if (missing) return focus(`title${empty}`);
-    if (location.hash.startsWith('#k=')) history.replaceState(null, '', location.pathname + location.search);
+    if (evening.viewing) history.replaceState(null, '', location.pathname + location.search);
+    unfinished = false;
     open = false;
     evening.saveCake(clean($state.snapshot(draft)));
   }
@@ -82,6 +95,9 @@
       <input id="cake-year" type="number" inputmode="numeric" min="2000" max="2098" bind:value={year} />
     </div>
   </div>
+
+  <label for="cake-line">Line under the name</label>
+  <input id="cake-line" maxlength="50" placeholder={TAGLINE} bind:value={line} />
 
   <h3>Flavour</h3>
   <div class="flavours">
@@ -157,7 +173,7 @@
     <button class="q" disabled={moments.length >= MOST_MOMENTS} onclick={add}>
       Add a moment ({moments.length} of {MOST_MOMENTS})
     </button>
-    <button class="q" onclick={() => (open = false)}>Cancel</button>
+    <button class="q" onclick={cancel}>Cancel</button>
     <button onclick={save}>{missing ? 'Fill in every moment first' : 'Done, light the candles'}</button>
   </div>
 </Dialog>

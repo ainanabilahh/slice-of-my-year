@@ -118,7 +118,7 @@ export async function receiptPicture(cake, wish) {
   put('TOTAL', 160, y1 + 66, 44, 'left', 300, 'bold ');
   put(n + ' moments', 920, y1 + 66, 44, 'right', 440, 'bold ');
   put(cake.year + 1 + ' slice', 160, y1 + 122, 32, 'left', 360);
-  put(wish ? 'voucher issued' : 'on order', 920, y1 + 122, 32, 'right', 360);
+  put(wish ? 'wish made' : 'on order', 920, y1 + 122, 32, 'right', 360);
   for (let x = 160, k = 7; x < 914; k = (k * 31 + 17) % 97) {
     const w = 3 + (k % 8);
     g.fillRect(x, y1 + 160, w, 90);
@@ -166,7 +166,7 @@ export async function voucherPicture(cake, wish) {
   g.fillStyle = '#2b0a20';
   g.textAlign = 'center';
   g.font = '800 76px Grandstander,"Trebuchet MS",sans-serif';
-  g.fillText('1 slice of ' + y, 540, 770);
+  g.fillText('My wish for ' + y, 540, 770);
   let z = 54,
     ls;
   do {
@@ -197,13 +197,13 @@ export async function voucherPicture(cake, wish) {
   g.lineTo(950, 1120);
   g.stroke();
   g.font = '800 46px Grandstander,"Trebuchet MS",sans-serif';
-  g.fillText('Redeem on 31 December ' + y, 540, 1190);
+  g.fillText('Look back on 31 December ' + y, 540, 1190);
   g.font = '400 30px Figtree,system-ui,sans-serif';
-  g.fillText('Good for one wish that came true', 540, 1244);
+  g.fillText('Did it come true?', 540, 1244);
   return finished(canvas, {
     kind: 'voucher',
-    filename: `voucher-${y}.png`,
-    alt: `Voucher for ${y} with your wish`,
+    filename: `wish-${y}.png`,
+    alt: `Your wish for ${y}`,
     message: 'Press and hold the image to save it. Your wish is written on it, so think before you post it.',
   });
 }

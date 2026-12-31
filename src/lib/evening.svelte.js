@@ -123,7 +123,7 @@ class Evening {
     if (name === 'win') {
       if (!(await this.#clearPlate())) return;
       if (this.#i === this.count) {
-        if (this.wish || this.viewing) this.finish();
+        if (this.viewing) this.finish();
         else this.#show('wish');
         return;
       }

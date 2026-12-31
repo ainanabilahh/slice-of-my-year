@@ -1,6 +1,8 @@
 import { FLAVOURS, flavour } from './flavours.js';
 
-export const THIS_YEAR = new Date().getFullYear();
+// In January most people are still looking back at the year that just ended
+const today = new Date();
+export const THIS_YEAR = today.getFullYear() - (today.getMonth() === 0 ? 1 : 0);
 
 export const SAMPLE = {
   year: THIS_YEAR,
