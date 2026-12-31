@@ -3,7 +3,8 @@ import { cubicInOut } from 'svelte/easing';
 import { turnTo } from './geometry.js';
 import { SAMPLE } from './sample.js';
 import { fromLink } from './link.js';
-import { loadMine, loadWish, saveMine, saveWish } from './storage.js';
+import { sound } from './sound.svelte.js';
+import { loadMine, loadWish, saveGift, saveMine, saveWish } from './storage.js';
 
 const seconds = () => performance.now() / 1000;
 const smooth = { easing: cubicInOut };
@@ -42,7 +43,12 @@ class Evening {
   #round = 0; // goes up on every restart, so that a half-finished move knows to give up
 
   get count() {
-    return this.cake.wins.length;
+    return this.cake.moments.length;
+  }
+
+  // Made in this browser for someone else. It never replaces the person's own cake.
+  get gift() {
+    return !!this.cake.to && !this.viewing;
   }
 
   // A cake in the link comes first, then the one saved here, then the sample
@@ -55,15 +61,18 @@ class Evening {
   }
 
   saveCake(cake) {
-    saveMine(cake);
-    this.own = true;
+    if (cake.to) saveGift(cake);
+    else {
+      saveMine(cake);
+      this.own = true;
+    }
     this.viewing = false;
     this.#serve(cake);
   }
 
   #serve(cake) {
     this.cake = cake;
-    this.wish = loadWish(cake.year);
+    this.wish = cake.to ? null : loadWish(cake.year); // the wish belongs to your own cake
     this.replay();
   }
 
@@ -95,6 +104,7 @@ class Evening {
     this.now = seconds();
     this.#blown += duration;
     const out = Math.min(this.count, Math.floor(this.#blown / Math.min(0.38, 3 / this.count)));
+    if (out > this.out.length) sound.candleOut();
     this.out = Array.from({ length: out }, (_, j) => this.out[j] ?? this.now);
     this.light.set(0.8 - (0.35 * out) / this.count, NOW);
     if (out === this.count) {
@@ -123,7 +133,7 @@ class Evening {
     if (name === 'win') {
       if (!(await this.#clearPlate())) return;
       if (this.#i === this.count) {
-        if (this.viewing) this.finish();
+        if (this.viewing || this.gift) this.finish();
         else this.#show('wish');
         return;
       }
@@ -131,6 +141,7 @@ class Evening {
     this.pullOut.set(0, NOW);
     this.slideOff.set(0, NOW);
     this.pulled = this.#i;
+    sound.cut();
     if (!(await this.#move(() => this.pullOut.set(1, over(700))))) return;
     this.#show('win');
   }
@@ -158,6 +169,7 @@ class Evening {
     this.pulled = null;
     this.turn.set(turnTo(this.cake, 0), NOW);
     this.#throwConfetti();
+    sound.finish();
     this.#show('end');
   }
 

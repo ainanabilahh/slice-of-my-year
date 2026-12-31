@@ -12,5 +12,5 @@
 {:else}
   <!-- Our own drawings, never something a person typed -->
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-  {@html (TOPPINGS[kind] ?? TOPPINGS.star)[1]}
+  {@html (TOPPINGS[kind] ?? TOPPINGS.star).drawing}
 {/if}

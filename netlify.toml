@@ -1,6 +1,17 @@
 [build]
-  command = "npm run build"
+  # A failed check stops the deploy, and the last good version stays online
+  command = "npm run lint && npm test && npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # What the page may load. Add a host here before using anything new from another site.
+    # Keep it on one line, because a header cannot hold line breaks.
+    Content-Security-Policy = "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

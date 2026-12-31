@@ -7,16 +7,16 @@ globalThis.matchMedia = () => ({ matches: false });
 globalThis.document = { getElementById: () => null };
 
 import { pack, unpack } from '../src/lib/link.js';
-import { clean } from '../src/lib/storage.js';
+import { clean, loadMine, saveMine } from '../src/lib/storage.js';
 
 const cake = {
   name: 'Slice of my 2026',
   line: '',
   year: 2026,
-  look: { f: '#f4709b', s: '#fff1f3', b: '#ffd23f', g: 'vanila' },
-  wins: [
-    { k: 'cup', t: 'Café opened ☕', s: 'Finally.' },
-    { k: 'e:🐈', t: 'Got a cat', s: '' },
+  look: { frosting: '#f4709b', side: '#fff1f3', background: '#ffd23f', sponge: 'vanila' },
+  moments: [
+    { topping: 'cup', title: 'Café opened ☕', story: 'Finally.' },
+    { topping: 'e:🐈', title: 'Got a cat', story: '' },
   ],
 };
 
@@ -29,11 +29,17 @@ test('your own line under the name travels in the link', () => {
   assert.deepEqual(unpack(pack(mine)), mine);
 });
 
+test('a cake made for someone keeps both names in the link', () => {
+  const gift = { ...cake, to: 'Mum', from: 'Sam' };
+  assert.deepEqual(unpack(pack(gift)), gift);
+  assert.deepEqual(unpack(pack({ ...gift, from: '' })), { ...gift, from: '' });
+});
+
 test('a full cake with long stories in any language still fits in a link', () => {
   const full = {
     ...cake,
     line: '年'.repeat(50),
-    wins: Array(12).fill({ k: 'star', t: '日'.repeat(60), s: '本'.repeat(140) }),
+    moments: Array(12).fill({ topping: 'star', title: '日'.repeat(60), story: '本'.repeat(140) }),
   };
   assert.deepEqual(unpack(pack(full)), full);
 });
@@ -56,7 +62,11 @@ test('links made by this version keep opening', () => {
 test('a link has only short runs of letters and digits, so WhatsApp keeps it whole', () => {
   const long = {
     ...cake,
-    wins: Array.from({ length: 12 }, (_, i) => ({ k: 'cup', t: `Moment ${i * 7919}`, s: '' })),
+    moments: Array.from({ length: 12 }, (_, i) => ({
+      topping: 'cup',
+      title: `Moment ${i * 7919}`,
+      story: '',
+    })),
   };
   for (const c of [cake, long]) assert.match(pack(c), /^#c[0-9A-Za-z]{1,40}(-[0-9A-Za-z]{1,40})*$/);
   assert.deepEqual(unpack(pack(long)), long);
@@ -67,21 +77,43 @@ test('a broken link gives no cake', () => {
     assert.equal(unpack(hash), null, hash);
 });
 
+test('cakes saved by the first version of the page still open, and are saved the same way', () => {
+  const saved = {
+    name: 'Slice of my 2026',
+    line: '',
+    year: 2026,
+    look: { f: '#f4709b', s: '#fff1f3', b: '#ffd23f', g: 'vanila' },
+    wins: [
+      { k: 'cup', t: 'Café opened ☕', s: 'Finally.' },
+      { k: 'e:🐈', t: 'Got a cat', s: '' },
+    ],
+  };
+  const storage = { 'kek-mine': JSON.stringify(saved) };
+  globalThis.localStorage = {
+    getItem: (key) => storage[key] ?? null,
+    setItem: (key, value) => (storage[key] = value),
+  };
+  assert.deepEqual(loadMine(), cake);
+  saveMine(cake);
+  assert.deepEqual(JSON.parse(storage['kek-mine']), saved);
+});
+
 test('unknown toppings, sponges and colours fall back to safe ones', () => {
   const c = clean({
     ...cake,
-    look: { f: 'red', g: 'toString' },
-    wins: [{ k: '__proto__', t: 'a' }, { t: 'b' }],
+    look: { frosting: 'red', side: ['#fff1f3'], sponge: 'toString' },
+    moments: [{ topping: '__proto__', title: 'a' }, { title: 'b' }],
   });
-  assert.equal(c.look.f, '#f4709b');
-  assert.equal(c.look.g, 'vanila');
+  assert.equal(c.look.frosting, '#f4709b');
+  assert.equal(c.look.side, '#fff1f3');
+  assert.equal(c.look.sponge, 'vanila');
   assert.deepEqual(
-    c.wins.map((w) => w.k),
+    c.moments.map((moment) => moment.topping),
     ['star', 'star'],
   );
 });
 
 test('a cake needs two moments and keeps at most twelve', () => {
-  assert.equal(clean({ ...cake, wins: cake.wins.slice(1) }), null);
-  assert.equal(clean({ ...cake, wins: Array(15).fill(cake.wins[0]) }).wins.length, 12);
+  assert.equal(clean({ ...cake, moments: cake.moments.slice(1) }), null);
+  assert.equal(clean({ ...cake, moments: Array(15).fill(cake.moments[0]) }).moments.length, 12);
 });

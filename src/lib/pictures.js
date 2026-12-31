@@ -1,6 +1,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import Cake from '../components/Cake.svelte';
 import { turnTo } from './geometry.js';
+import { charactersOf } from './text.js';
+import { lineUnder } from './words.js';
 
 // The three pictures a person can keep. Each one is drawn on a canvas around the same Cake
 // component that the page shows.
@@ -47,9 +49,9 @@ const finished = async (canvas, details) => ({
 
 // Just the cake, nothing a person wrote
 export async function cakePicture(cake) {
-  const im = await toImage(Cake, { cake, viewBox: '-10 2 420 420', width: 1080, height: 1080 });
-  const { canvas, g } = await blankCanvas(1080, 1080, cake.look.b);
-  g.drawImage(im, 0, 0, 1080, 1080);
+  const image = await toImage(Cake, { cake, viewBox: '-10 2 420 420', width: 1080, height: 1080 });
+  const { canvas, g } = await blankCanvas(1080, 1080, cake.look.background);
+  g.drawImage(image, 0, 0, 1080, 1080);
   return finished(canvas, {
     kind: 'cake',
     filename: `just-cake-${cake.year}.png`,
@@ -59,41 +61,44 @@ export async function cakePicture(cake) {
 }
 
 export async function receiptPicture(cake, wish) {
-  const im = await toImage(Cake, { cake, width: 1000, height: 1125 });
-  const { canvas, g } = await blankCanvas(1080, 1920, cake.look.b);
-  const n = cake.wins.length,
-    st = Math.min(96, 640 / n),
-    H = 430 + n * st + 330,
-    y0 = 1920 - H - 60,
+  const image = await toImage(Cake, { cake, width: 1000, height: 1125 });
+  const { canvas, g } = await blankCanvas(1080, 1920, cake.look.background);
+  const count = cake.moments.length,
+    rowHeight = Math.min(96, 640 / count),
+    paperHeight = 430 + count * rowHeight + 330,
+    paperTop = 1920 - paperHeight - 60,
     mono = 'px ui-monospace,Menlo,"Courier New",monospace';
-  const cs = Math.min(1, (y0 + 70) / 1000);
-  g.drawImage(im, 540 - 500 * cs, y0 + 90 - 1125 * cs, 1000 * cs, 1125 * cs);
+  const scale = Math.min(1, (paperTop + 70) / 1000);
+  g.drawImage(image, 540 - 500 * scale, paperTop + 90 - 1125 * scale, 1000 * scale, 1125 * scale);
   g.fillStyle = '#fffdf8';
   g.shadowColor = '#0004';
   g.shadowBlur = 30;
   g.beginPath();
-  g.moveTo(110, y0);
+  g.moveTo(110, paperTop);
   for (let x = 110; x < 970; x += 43) {
-    g.lineTo(x + 21.5, y0 + 18);
-    g.lineTo(x + 43, y0);
+    g.lineTo(x + 21.5, paperTop + 18);
+    g.lineTo(x + 43, paperTop);
   }
-  g.lineTo(970, y0 + H);
+  g.lineTo(970, paperTop + paperHeight);
   for (let x = 970; x > 110; x -= 43) {
-    g.lineTo(x - 21.5, y0 + H - 18);
-    g.lineTo(x - 43, y0 + H);
+    g.lineTo(x - 21.5, paperTop + paperHeight - 18);
+    g.lineTo(x - 43, paperTop + paperHeight);
   }
   g.closePath();
   g.fill();
   g.shadowBlur = 0;
   g.shadowColor = 'transparent';
   g.fillStyle = '#2b0a20';
-  const put = (t, x, y, z, al, w, b = '') => {
-    g.textAlign = al;
-    do g.font = b + z + (b.includes('800') ? 'px Grandstander,"Trebuchet MS",sans-serif' : mono);
-    while (g.measureText(t).width > w && --z > 14);
-    g.fillText(t, x, y);
+  const write = (text, x, y, size, align, maxWidth, weight = '') => {
+    g.textAlign = align;
+    do g.font = weight + size + (weight.includes('800') ? 'px Grandstander,"Trebuchet MS",sans-serif' : mono);
+    while (g.measureText(text).width > maxWidth && --size > 14);
+    // Still too long at the smallest size, so leave out the end
+    const letters = charactersOf(text);
+    while (g.measureText(text).width > maxWidth && letters.pop()) text = letters.join('') + '…';
+    g.fillText(text, x, y);
   };
-  const dash = (y) => {
+  const dashedLine = (y) => {
     g.strokeStyle = '#2b0a20';
     g.lineWidth = 3;
     g.setLineDash([12, 10]);
@@ -103,28 +108,31 @@ export async function receiptPicture(cake, wish) {
     g.stroke();
     g.setLineDash([]);
   };
-  put(cake.name, 540, y0 + 130, 74, 'center', 740, '800 ');
-  put('1 whole year, freshly cut', 540, y0 + 190, 30, 'center', 740);
-  put('01 Jan ' + cake.year, 160, y0 + 260, 30, 'left', 360);
-  put('31 Dec ' + cake.year, 920, y0 + 260, 30, 'right', 360);
-  dash(y0 + 300);
-  cake.wins.forEach((w, i) => {
-    const y = y0 + 300 + (i + 0.65) * st;
-    put('1x', 160, y, 34, 'left', 60);
-    put(w.t, 235, y, Math.min(40, st * 0.5), 'left', 685, 'bold ');
+  write(cake.name, 540, paperTop + 130, 74, 'center', 740, '800 ');
+  write(cake.to ? lineUnder(cake) : '1 whole year, freshly cut', 540, paperTop + 190, 30, 'center', 740);
+  write('01 Jan ' + cake.year, 160, paperTop + 260, 30, 'left', 360);
+  write('31 Dec ' + cake.year, 920, paperTop + 260, 30, 'right', 360);
+  dashedLine(paperTop + 300);
+  cake.moments.forEach((moment, i) => {
+    const y = paperTop + 300 + (i + 0.65) * rowHeight;
+    write('1x', 160, y, 34, 'left', 60);
+    write(moment.title, 235, y, Math.min(40, rowHeight * 0.5), 'left', 685, 'bold ');
   });
-  const y1 = y0 + 300 + n * st + 20;
-  dash(y1);
-  put('TOTAL', 160, y1 + 66, 44, 'left', 300, 'bold ');
-  put(n + ' moments', 920, y1 + 66, 44, 'right', 440, 'bold ');
-  put(cake.year + 1 + ' slice', 160, y1 + 122, 32, 'left', 360);
-  put(wish ? 'wish made' : 'on order', 920, y1 + 122, 32, 'right', 360);
-  for (let x = 160, k = 7; x < 914; k = (k * 31 + 17) % 97) {
-    const w = 3 + (k % 8);
-    g.fillRect(x, y1 + 160, w, 90);
-    x += w + 4 + (k % 5);
+  const totalTop = paperTop + 300 + count * rowHeight + 20;
+  dashedLine(totalTop);
+  write('TOTAL', 160, totalTop + 66, 44, 'left', 300, 'bold ');
+  write(count + ' moments', 920, totalTop + 66, 44, 'right', 440, 'bold ');
+  if (!cake.to) {
+    write(cake.year + 1 + ' slice', 160, totalTop + 122, 32, 'left', 360);
+    write(wish ? 'wish made' : 'on order', 920, totalTop + 122, 32, 'right', 360);
   }
-  put('Thank you, come again next year', 540, y1 + 300, 28, 'center', 740);
+  // A pretend barcode
+  for (let x = 160, seed = 7; x < 914; seed = (seed * 31 + 17) % 97) {
+    const width = 3 + (seed % 8);
+    g.fillRect(x, totalTop + 160, width, 90);
+    x += width + 4 + (seed % 5);
+  }
+  write('Thank you, come again next year', 540, totalTop + 300, 28, 'center', 740);
   return finished(canvas, {
     kind: 'receipt',
     filename: `cake-receipt-${cake.year}.png`,
@@ -134,19 +142,19 @@ export async function receiptPicture(cake, wish) {
 }
 
 export async function voucherPicture(cake, wish) {
-  const y = cake.year + 1;
-  const n = cake.wins.length;
+  const nextYear = cake.year + 1;
+  const count = cake.moments.length;
   // Only next year's slice is left
-  const im = await toImage(Cake, {
+  const image = await toImage(Cake, {
     cake,
-    gone: new Set(cake.wins.keys()),
-    turn: turnTo(cake, n),
+    gone: new Set(cake.moments.keys()),
+    turn: turnTo(cake, count),
     viewBox: '0 90 400 280',
     width: 900,
     height: 630,
   });
-  const { canvas, g } = await blankCanvas(1080, 1350, cake.look.b);
-  g.drawImage(im, 90, 20, 900, 630);
+  const { canvas, g } = await blankCanvas(1080, 1350, cake.look.background);
+  g.drawImage(image, 90, 20, 900, 630);
   g.fillStyle = '#fffdf8';
   g.shadowColor = '#0004';
   g.shadowBlur = 30;
@@ -166,29 +174,34 @@ export async function voucherPicture(cake, wish) {
   g.fillStyle = '#2b0a20';
   g.textAlign = 'center';
   g.font = '800 76px Grandstander,"Trebuchet MS",sans-serif';
-  g.fillText('My wish for ' + y, 540, 770);
-  let z = 54,
-    ls;
+  g.fillText('My wish for ' + nextYear, 540, 770);
+  // Break the wish into lines, smaller and smaller until it fits the ticket
+  let size = 54;
+  let lines;
+  let paragraphs = wish.split('\n');
+  if (paragraphs.length > 8) paragraphs = [paragraphs.filter((text) => text.trim()).join(', ')]; // a list too tall for the ticket
   do {
-    g.font = '600 ' + z + 'px Figtree,system-ui,sans-serif';
-    ls = [];
-    for (const p of wish.split('\n')) {
-      let l = '';
-      for (let w of p.split(/\s+/)) {
-        while (g.measureText(w).width > 800) {
-          let n = w.length;
-          while (g.measureText(w.slice(0, n)).width > 800) n--;
-          if (l) (ls.push(l), (l = ''));
-          ls.push(w.slice(0, n));
-          w = w.slice(n);
+    g.font = '600 ' + size + 'px Figtree,system-ui,sans-serif';
+    lines = [];
+    for (const paragraph of paragraphs) {
+      let line = '';
+      for (let word of paragraph.split(/\s+/)) {
+        while (g.measureText(word).width > 800) {
+          const letters = charactersOf(word);
+          while (g.measureText(letters.join('')).width > 800) letters.pop();
+          if (line) (lines.push(line), (line = ''));
+          lines.push(letters.join(''));
+          word = word.slice(letters.join('').length);
         }
-        if (l && g.measureText(l + ' ' + w).width > 800) (ls.push(l), (l = w));
-        else l = l ? l + ' ' + w : w;
+        if (line && g.measureText(line + ' ' + word).width > 800) (lines.push(line), (line = word));
+        else line = line ? line + ' ' + word : word;
       }
-      ls.push(l);
+      lines.push(line);
     }
-  } while (ls.length * z * 1.25 > 270 && --z > 18);
-  ls.forEach((l, i) => g.fillText(l, 540, 945 - (ls.length - 1) * z * 0.625 + i * z * 1.25 + z * 0.35));
+  } while (lines.length * size * 1.25 > 270 && --size > 18);
+  lines.forEach((line, i) =>
+    g.fillText(line, 540, 945 - (lines.length - 1) * size * 0.625 + i * size * 1.25 + size * 0.35),
+  );
   g.strokeStyle = '#2b0a20';
   g.lineWidth = 3;
   g.setLineDash([12, 10]);
@@ -197,13 +210,13 @@ export async function voucherPicture(cake, wish) {
   g.lineTo(950, 1120);
   g.stroke();
   g.font = '800 46px Grandstander,"Trebuchet MS",sans-serif';
-  g.fillText('Look back on 31 December ' + y, 540, 1190);
+  g.fillText('Look back on 31 December ' + nextYear, 540, 1190);
   g.font = '400 30px Figtree,system-ui,sans-serif';
   g.fillText('Did it come true?', 540, 1244);
   return finished(canvas, {
     kind: 'voucher',
-    filename: `wish-${y}.png`,
-    alt: `Your wish for ${y}`,
+    filename: `wish-${nextYear}.png`,
+    alt: `Your wish for ${nextYear}`,
     message: 'Press and hold the image to save it. Your wish is written on it, so think before you post it.',
   });
 }

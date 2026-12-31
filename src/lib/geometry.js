@@ -1,4 +1,4 @@
-import { tone } from './colors.js';
+import { tone } from './colours.js';
 import { SPONGES, filling } from './flavours.js';
 
 // The cake is a squashed cylinder. Angles are in degrees and 90 faces the viewer.
@@ -11,7 +11,7 @@ export const sin = (deg) => Math.sin((deg * Math.PI) / 180);
 export const cos = (deg) => Math.cos((deg * Math.PI) / 180);
 
 // One slice per moment, plus one for next year
-export const sliceAngle = (cake) => 360 / (cake.wins.length + 1);
+export const sliceAngle = (cake) => 360 / (cake.moments.length + 1);
 
 // How far to turn the cake so that slice i faces the viewer
 export const turnTo = (cake, i) => 90 - (i + 0.5) * sliceAngle(cake);
@@ -36,8 +36,8 @@ const dripLength = (angle) => 13 + 9 * sin(angle * 9) + 5 * Math.sin((angle * 14
 // Everything needed to draw slice i, back to front: flat shapes first, then cream dots
 export function sliceShapes(cake, i, startAngle, at, light) {
   const { look } = cake;
-  const sponge = SPONGES[look.g][1];
-  const icing = tone(look.f, -0.1);
+  const sponge = SPONGES[look.sponge].colour;
+  const icing = tone(look.frosting, -0.1);
   const width = sliceAngle(cake);
   const endAngle = startAngle + width;
   const steps = Math.ceil(width / 6);
@@ -83,12 +83,12 @@ export function sliceShapes(cake, i, startAngle, at, light) {
       point(at, b, RADIUS, HEIGHT),
       point(at, a, RADIUS, HEIGHT),
     ];
-    shapes.push(shape(strip, shade(look.s, light * (0.86 - 0.15 * cos(middle)), light)));
+    shapes.push(shape(strip, shade(look.side, light * (0.86 - 0.15 * cos(middle)), light)));
   }
 
   // The top
   const rim = Array.from({ length: steps + 1 }, (_, j) => point(at, startAngle + j * step, RADIUS, HEIGHT));
-  shapes.push(shape([point(at, 0, 0, HEIGHT), ...rim], shade(look.f, light, light)));
+  shapes.push(shape([point(at, 0, 0, HEIGHT), ...rim], shade(look.frosting, light, light)));
 
   // Icing running down the outside
   for (let j = 0; j < steps * 2; j++) {
@@ -112,11 +112,15 @@ export function sliceShapes(cake, i, startAngle, at, light) {
   for (const angle of angles) {
     if (sin(angle) < -0.02) continue;
     const { x, y } = point(at, angle, RADIUS, 3);
-    dots.push({ x, y, r: 6.5, fill: shade(tone(look.f, 0.6), light, light) });
+    dots.push({ x, y, r: 6.5, fill: shade(tone(look.frosting, 0.6), light, light) });
     dots.push({ x: x - 1.6, y: y - 1.8, r: 2, fill: shade('#ffffff', light, light) });
   }
   for (const angle of angles) {
-    dots.push({ ...point(at, angle, RADIUS * 0.93, HEIGHT + 2), r: 5.5, fill: shade(look.s, light, light) });
+    dots.push({
+      ...point(at, angle, RADIUS * 0.93, HEIGHT + 2),
+      r: 5.5,
+      fill: shade(look.side, light, light),
+    });
   }
 
   return { shapes: [...shapes, ...drips], dots };

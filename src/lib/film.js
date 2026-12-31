@@ -1,9 +1,10 @@
 import { flushSync, mount, unmount } from 'svelte';
 import FilmedCake from '../components/FilmedCake.svelte';
-import { inkOn, rgb } from './colors.js';
+import { inkOn, rgb } from './colours.js';
 import { storyboard } from './storyboard.js';
+import { charactersOf } from './text.js';
 import { roomColours } from './theme.js';
-import { CREDIT, TAGLINE } from './words.js';
+import { CREDIT, lineUnder } from './words.js';
 
 // Makes an MP4 of the cake being cut, one picture at a time, in the browser. Nothing is uploaded.
 
@@ -40,7 +41,7 @@ function wrap(g, words) {
     else if (fits(word)) lines.push(word);
     else {
       if (lines.at(-1)) lines.push('');
-      for (const letter of word) {
+      for (const letter of charactersOf(word)) {
         if (!fits(lines.at(-1) + letter)) lines.push('');
         lines[lines.length - 1] += letter;
       }
@@ -104,7 +105,7 @@ export async function film(cake, { withMoments, onProgress, signal }) {
   const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality } = await loadTools();
   const story = storyboard(cake, { withMoments });
   const night = roomColours(cake.look, true);
-  const day = cake.look.b;
+  const day = cake.look.background;
 
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -156,15 +157,14 @@ export async function film(cake, { withMoments, onProgress, signal }) {
         if (scene.lit) {
           caption(g, {
             title: cake.name,
-            story: cake.line || TAGLINE,
+            story: lineUnder(cake),
             colour: night['--ink'],
             opacity: 1,
             isCover,
           });
         } else if (moment !== undefined) {
-          const { t, s } = cake.wins[moment];
-          caption(g, { ...text, title: t, story: s });
-        } else if (isEnd) caption(g, { ...text, title: cake.name, story: 'What a sweet year.' });
+          caption(g, { ...text, ...cake.moments[moment] });
+        } else if (isEnd) caption(g, { ...text, title: cake.name, story: 'Made it through the year.' });
       }
 
       await video.add(i / FPS, 1 / FPS);

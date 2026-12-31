@@ -36,30 +36,34 @@ function toBytes(text) {
   return Uint8Array.from(pairs, (pair) => parseInt(pair, 16));
 }
 
-const toList = (c) => [
+const toList = (cake) => [
   1,
-  c.name,
-  c.year,
-  c.look.f,
-  c.look.s,
-  c.look.b,
-  c.look.g,
-  c.wins.map((w) => [w.k, w.t, w.s]),
-  ...(c.line ? [c.line] : []), // came later, so older links do not have it
+  cake.name,
+  cake.year,
+  cake.look.frosting,
+  cake.look.side,
+  cake.look.background,
+  cake.look.sponge,
+  cake.moments.map((moment) => [moment.topping, moment.title, moment.story]),
+  // These came later, so older links do not have them
+  ...(cake.line || cake.to ? [cake.line] : []),
+  ...(cake.to ? [cake.to, cake.from] : []),
 ];
-const fromList = (a) =>
-  a[0] === 1
+const fromList = (list) =>
+  list[0] === 1
     ? clean({
-        name: a[1],
-        year: a[2],
-        look: { f: a[3], s: a[4], b: a[5], g: a[6] },
-        wins: a[7].map((w) => ({ k: w[0], t: w[1], s: w[2] })),
-        line: a[8],
+        name: list[1],
+        year: list[2],
+        look: { frosting: list[3], side: list[4], background: list[5], sponge: list[6] },
+        moments: list[7].map(([topping, title, story]) => ({ topping, title, story })),
+        line: list[8],
+        to: list[9],
+        from: list[10],
       })
     : null;
 
-const fromBase64 = (s) =>
-  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const fromBase64 = (text) =>
+  Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0));
 
 export const pack = (cake) =>
   '#c' + toText(deflateSync(strToU8(JSON.stringify(toList(cake))), { level: 9, dictionary: COMMON }));

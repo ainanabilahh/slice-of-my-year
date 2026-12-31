@@ -1,4 +1,4 @@
-import { inkOn, lum, rgb } from './colors.js';
+import { inkOn, luminance, rgb } from './colours.js';
 
 const byCandlelight = (hex, amount) =>
   '#' +
@@ -12,10 +12,10 @@ const byCandlelight = (hex, amount) =>
 
 // CSS values for the page around the cake
 export function roomColours(look, lit) {
-  const bg = lit ? byCandlelight(look.b, 0.1) : look.b;
+  const background = lit ? byCandlelight(look.background, 0.1) : look.background;
   return {
-    '--bg': bg,
-    '--ink': lit ? '#fff3e2' : inkOn(bg),
-    'color-scheme': lum(bg) > 0.18 ? 'light' : 'dark',
+    '--bg': background,
+    '--ink': lit ? '#fff3e2' : inkOn(background),
+    'color-scheme': luminance(background) > 0.18 ? 'light' : 'dark',
   };
 }

@@ -13,7 +13,7 @@
 <h2>{evening.count} candles, {evening.count} moments. Blow!</h2>
 <div class="row">
   <button
-    class={['blow', { go: evening.blowing }]}
+    class={['blow', { blowing: evening.blowing }]}
     onpointerdown={(e) => {
       e.currentTarget.setPointerCapture(e.pointerId);
       hold(e);
@@ -31,8 +31,8 @@
 </div>
 <p>
   {#if evening.viewing}
-    Someone made this cake and shared it with you.
-  {:else if evening.own}
+    {evening.cake.from || 'Someone'} made this cake {evening.cake.to ? 'for you' : 'and shared it with you'}.
+  {:else if evening.own || evening.gift}
     Keep holding until they are all out.
   {:else}
     Just a sample. Tap <button class="make" onclick={onmake}>Make yours</button> to start.
@@ -47,7 +47,7 @@
     -webkit-touch-callout: none;
     touch-action: none;
   }
-  .go {
+  .blowing {
     transform: scale(0.96);
   }
   .make {

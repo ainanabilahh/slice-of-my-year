@@ -35,4 +35,6 @@ Keep the `kek-` storage keys in `src/lib/storage.js` and the link format in `src
 
 ## Netlify
 
-`netlify.toml` tells Netlify to run `npm run build` and publish `dist`. Connect the repository and there is nothing else to set.
+`netlify.toml` tells Netlify to run the checks, build the site and publish `dist`. If a check fails, the last good version stays online. Connect the repository and there is nothing else to set.
+
+The same file lists what the page may load, such as Google Fonts. Anything new from another site has to be added there first.

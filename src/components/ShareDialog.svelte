@@ -28,15 +28,20 @@
 <Dialog bind:open label="Share your cake">
   <h2>Share your cake</h2>
   <p>
-    Anyone with this link can read every moment on the cake. Your wish for next year is not included. Leave
-    out private details.
+    {#if evening.gift}
+      Send this link to {evening.cake.to}. Anyone else who has it can read every moment too, so leave out
+      private details.
+    {:else}
+      Anyone with this link can read every moment on the cake. Your wish for next year is not included. Leave
+      out private details.
+    {/if}
   </p>
   <p class="below" role="status">{message}</p>
   <input class="below" readonly aria-label="Cake link" value={link} bind:this={box} />
   <div class="row">
     <button onclick={copy}>Copy link</button>
-    {#if navigator.share}<button class="q" onclick={send}>Send</button>{/if}
-    <button class="q" onclick={() => (open = false)}>Close</button>
+    {#if navigator.share}<button class="secondary" onclick={send}>Send</button>{/if}
+    <button class="secondary" onclick={() => (open = false)}>Close</button>
   </div>
 </Dialog>
 

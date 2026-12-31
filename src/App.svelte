@@ -2,7 +2,8 @@
   import { evening } from './lib/evening.svelte.js';
   import { fromLink } from './lib/link.js';
   import { roomColours } from './lib/theme.js';
-  import { TAGLINE } from './lib/words.js';
+  import { sound } from './lib/sound.svelte.js';
+  import { lineUnder } from './lib/words.js';
   import Editor from './components/Editor.svelte';
   import InfoDialog from './components/InfoDialog.svelte';
   import Panel from './components/Panel.svelte';
@@ -11,33 +12,50 @@
   import Stage from './components/Stage.svelte';
   import VideoDialog from './components/VideoDialog.svelte';
 
-  let editor, pictures, panel;
+  let editor, giftEditor, pictures, panel;
   let showInfo = $state(false);
   let showShare = $state(false);
   let showVideo = $state(false);
 
-  const mine = $derived(evening.own && !evening.viewing);
+  const mine = $derived((evening.own || evening.gift) && !evening.viewing);
+  const edit = () => (evening.gift ? giftEditor : editor).edit();
+
+  // The room's colours go in a rule of our own style sheet, so that nothing needs a style attribute
+  const sheet = [...document.styleSheets].find(({ href }) => !href || href.startsWith(location.origin));
+  const room = sheet.cssRules[sheet.insertRule('html body {}', sheet.cssRules.length)].style;
+
+  // A key held down on one button must not go on to press the next one
+  function ignoreHeldKey(e) {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'BUTTON') e.preventDefault();
+  }
 
   evening.load();
   $effect(() => evening.start());
 
+  $effect(() => sound.breathe(evening.blowing));
+
   // The whole page is dark while the candles burn, then takes the cake's own colours
   $effect(() => {
     for (const [name, value] of Object.entries(roomColours(evening.cake.look, evening.lit)))
-      document.body.style.setProperty(name, value);
+      room.setProperty(name, value);
   });
 </script>
 
-<svelte:head><title>Slice of my {evening.cake.year}</title></svelte:head>
-<svelte:window onhashchange={() => fromLink() && evening.load()} />
+<svelte:head>
+  <title>{evening.cake.to ? evening.cake.name : `Slice of my ${evening.cake.year}`}</title>
+</svelte:head>
+<svelte:window
+  onhashchange={() => (fromLink() || evening.viewing) && evening.load()}
+  onkeydowncapture={ignoreHeldKey}
+/>
 
 <main>
   <header>
     <div>
       <h1>{evening.cake.name}</h1>
-      <p>{evening.cake.line || TAGLINE}</p>
+      <p>{lineUnder(evening.cake)}</p>
     </div>
-    <button class={{ q: mine }} onclick={() => editor.edit()}>{mine ? 'Edit' : 'Make yours'}</button>
+    <button class={{ secondary: mine }} onclick={edit}>{mine ? 'Edit' : 'Make yours'}</button>
   </header>
   <Stage />
   <Panel
@@ -49,11 +67,16 @@
   />
   <footer>
     Free, just for fun. Your cake stays in your browser and in any link you share.
-    <button onclick={() => (showInfo = true)}>Good to know</button>
+    <div class="links">
+      <button class="link" onclick={() => giftEditor.edit()}>Cake for someone</button>
+      <button class="link" onclick={() => sound.toggle()}>Sound: {sound.on ? 'on' : 'off'}</button>
+      <button class="link" onclick={() => (showInfo = true)}>Good to know</button>
+    </div>
   </footer>
 </main>
 
-<Editor bind:this={editor} />
+<Editor bind:this={editor} onsave={() => panel.takeFocus()} />
+<Editor bind:this={giftEditor} forSomeone onsave={() => panel.takeFocus()} />
 <PictureDialog bind:this={pictures} onchangewish={() => panel.askForWish()} />
 <ShareDialog bind:open={showShare} />
 <VideoDialog bind:open={showVideo} />
@@ -95,15 +118,12 @@
     font-size: 13px;
     text-wrap: balance;
   }
-  footer button {
-    display: block;
-    margin: 0 auto;
-    min-height: 44px;
-    padding: 4px 14px;
-    background: none;
-    color: inherit;
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .links button {
     font-size: 14px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 </style>

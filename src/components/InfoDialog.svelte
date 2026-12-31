@@ -18,7 +18,7 @@
     </li>
     <li>
       <b>Save what you want to keep.</b> Your cake is stored in this browser only. It can disappear if you clear
-      your data, change phones or stay away for a while.
+      your data, change phones or stay away for a while. Only the last cake you made for someone else is kept.
     </li>
     <li>
       <b>Shared cakes are made by other people.</b> This site does not check them. Please don't write anything hateful,

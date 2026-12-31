@@ -38,7 +38,7 @@
     ...attributes
   } = $props();
 
-  const count = $derived(cake.wins.length);
+  const count = $derived(cake.moments.length);
   const width = $derived(sliceAngle(cake));
   // How far from the middle the candles stand, as part of the radius
   const candleRing = $derived(count > 8 ? 0.36 : 0.27);
@@ -92,7 +92,7 @@
     {#if i === count}
       <NextYearGift year={cake.year + 1} />
     {:else}
-      <Topping kind={cake.wins[i].k} />
+      <Topping kind={cake.moments[i].topping} />
     {/if}
   </g>
 {/snippet}

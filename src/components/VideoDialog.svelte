@@ -84,20 +84,20 @@
     </label>
     <div class="row">
       <button onclick={make}>Make the video</button>
-      <button class="q" onclick={() => (open = false)}>Close</button>
+      <button class="secondary" onclick={() => (open = false)}>Close</button>
     </div>
   {:else if step === 'making'}
     <h2>Cutting your cake</h2>
     <progress value={progress} aria-label="Making the video"></progress>
     <p>{percent}% done. Keep this page open until it finishes.</p>
-    <div class="row"><button class="q" onclick={() => (open = false)}>Cancel</button></div>
+    <div class="row"><button class="secondary" onclick={() => (open = false)}>Cancel</button></div>
   {:else if step === 'ready'}
     <!-- The video has no sound, so there is nothing to caption -->
     <video src={url} controls playsinline autoplay loop muted></video>
     <p class="note" role="status">{message}</p>
     <div class="row">
       {#if !inClaude}<button onclick={save}>{canShare ? 'Save or share' : 'Save video'}</button>{/if}
-      <button class="q" onclick={() => (open = false)}>Close</button>
+      <button class="secondary" onclick={() => (open = false)}>Close</button>
     </div>
   {:else}
     <h2>No video this time</h2>
@@ -110,7 +110,7 @@
     </p>
     <div class="row">
       {#if step === 'failed'}<button onclick={make}>Try again</button>{/if}
-      <button class="q" onclick={() => (open = false)}>Close</button>
+      <button class="secondary" onclick={() => (open = false)}>Close</button>
     </div>
   {/if}
 </Dialog>

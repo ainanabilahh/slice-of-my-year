@@ -1,31 +1,80 @@
-import { rgb, tone } from './colors.js';
+import { rgb, tone } from './colours.js';
 
-// name, frosting, side, background, sponge, note, filling
 export const FLAVOURS = [
-  ['Bandung', '#f4709b', '#fff1f3', '#ffd23f', 'vanila', 'rose milk', '#ff5a7f'],
-  ['Pandan', '#5fae57', '#f7fbe4', '#ffcf9e', 'pandan', 'sweet leaf', '#3f9a4a'],
-  ['Gula melaka', '#a8622c', '#f8e3c2', '#8ed3c7', 'coklat', 'palm sugar', '#e0a050'],
-  ['Teh tarik', '#d08a4e', '#fff0da', '#f26b4e', 'vanila', 'milk tea', '#c9743a'],
-  ['Bunga telang', '#4a63d8', '#eef1ff', '#ffe27a', 'ube', 'butterfly pea', '#3f58d0'],
-  ['Durian', '#e8c93a', '#fffbe0', '#7cc4f5', 'vanila', 'king of fruits', '#f2c200'],
+  {
+    name: 'Bandung',
+    note: 'rose milk',
+    frosting: '#f4709b',
+    side: '#fff1f3',
+    background: '#ffd23f',
+    sponge: 'vanila',
+    filling: '#ff5a7f',
+  },
+  {
+    name: 'Pandan',
+    note: 'sweet leaf',
+    frosting: '#5fae57',
+    side: '#f7fbe4',
+    background: '#ffcf9e',
+    sponge: 'pandan',
+    filling: '#3f9a4a',
+  },
+  {
+    name: 'Gula melaka',
+    note: 'palm sugar',
+    frosting: '#a8622c',
+    side: '#f8e3c2',
+    background: '#8ed3c7',
+    sponge: 'coklat',
+    filling: '#e0a050',
+  },
+  {
+    name: 'Teh tarik',
+    note: 'milk tea',
+    frosting: '#d08a4e',
+    side: '#fff0da',
+    background: '#f26b4e',
+    sponge: 'vanila',
+    filling: '#c9743a',
+  },
+  {
+    name: 'Bunga telang',
+    note: 'butterfly pea',
+    frosting: '#4a63d8',
+    side: '#eef1ff',
+    background: '#ffe27a',
+    sponge: 'ube',
+    filling: '#3f58d0',
+  },
+  {
+    name: 'Durian',
+    note: 'king of fruits',
+    frosting: '#e8c93a',
+    side: '#fffbe0',
+    background: '#7cc4f5',
+    sponge: 'vanila',
+    filling: '#f2c200',
+  },
 ];
-// name, colour
 export const SPONGES = {
-  vanila: ['Vanilla', '#f6cf8b'],
-  coklat: ['Chocolate', '#8a5334'],
-  velvet: ['Red velvet', '#b3263a'],
-  pandan: ['Pandan', '#b5cc78'],
-  ube: ['Ube', '#b79be8'],
+  vanila: { name: 'Vanilla', colour: '#f6cf8b' },
+  coklat: { name: 'Chocolate', colour: '#8a5334' },
+  velvet: { name: 'Red velvet', colour: '#b3263a' },
+  pandan: { name: 'Pandan', colour: '#b5cc78' },
+  ube: { name: 'Ube', colour: '#b79be8' },
 };
-export const flavour = (f) => ({ f: f[1], s: f[2], b: f[3], g: f[4] });
+
+// What a flavour puts on a cake
+export const lookOf = ({ frosting, side, background, sponge }) => ({ frosting, side, background, sponge });
+
 const CREAM = '#fff6ec';
 const JAM = '#ff5a7f';
 const apart = (a, b) => Math.hypot(...rgb(a).map((c, i) => c - rgb(b)[i]));
 
 // One filling for the whole cake. It follows the flavour, or the frosting when someone mixed their own colours.
-export function filling({ f, g }) {
-  const known = FLAVOURS.find((flavour) => flavour[1] === f.toLowerCase());
-  if (known) return known[6];
-  if (apart(f, CREAM) < 60) return JAM; // it would vanish between the layers of cream
-  return apart(f, SPONGES[g][1]) < 60 ? tone(f, -0.3) : f;
+export function filling({ frosting, sponge }) {
+  const known = FLAVOURS.find((flavour) => flavour.frosting === frosting.toLowerCase());
+  if (known) return known.filling;
+  if (apart(frosting, CREAM) < 60) return JAM; // it would vanish between the layers of cream
+  return apart(frosting, SPONGES[sponge].colour) < 60 ? tone(frosting, -0.3) : frosting;
 }

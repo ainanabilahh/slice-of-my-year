@@ -8,6 +8,9 @@ export default [
   ...svelte.configs.recommended,
   {
     languageOptions: { globals: globals.browser },
-    rules: { 'no-empty': ['error', { allowEmptyCatch: true }] },
+    rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      'svelte/no-inline-styles': ['error', { allowTransitions: false }],
+    },
   },
 ];

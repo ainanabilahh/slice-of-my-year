@@ -1,67 +1,112 @@
 <script>
   import { tick } from 'svelte';
   import { evening } from '../lib/evening.svelte.js';
-  import { FLAVOURS, SPONGES, flavour } from '../lib/flavours.js';
+  import { FLAVOURS, SPONGES, lookOf } from '../lib/flavours.js';
+  import { QUESTIONS, QUESTIONS_ABOUT_THEM } from '../lib/questions.js';
   import { THIS_YEAR } from '../lib/sample.js';
-  import { MOST_MOMENTS, clean, goodYear, loadMine } from '../lib/storage.js';
+  import { MOST_MOMENTS, clean, goodYear, loadGift, loadMine } from '../lib/storage.js';
+  import { charactersOf } from '../lib/text.js';
   import { TOPPINGS } from '../lib/toppings.js';
   import { TAGLINE } from '../lib/words.js';
   import Cake from './Cake.svelte';
   import Dialog from './Dialog.svelte';
 
+  // forSomeone: a cake to give away, kept apart from the person's own
+  let { forSomeone = false, onsave } = $props();
+
   let open = $state(false);
   let name = $state('');
   let line = $state('');
+  let to = $state('');
+  let from = $state('');
   let year = $state(THIS_YEAR);
   let look = $state({});
   let moments = $state([]);
-  let missing = $state(false);
+  let tried = $state(false); // pressed Done, so now say what is missing
+  let saved = $state(false); // editing a cake that is already there
   let unfinished = false; // closed without Done or Cancel, so what they typed is still here
 
-  const nameFor = (y) => `Slice of my ${y}`;
+  const label = $derived(forSomeone ? 'Make a cake for someone' : 'Make your cake');
+  const questions = $derived(forSomeone ? QUESTIONS_ABOUT_THEM : QUESTIONS);
+  let asked = Math.floor(Math.random() * QUESTIONS.length);
+
+  const emptyMoment = (topping) => ({ topping, title: '', story: '' });
+  const nameFor = (y) => `Slice of ${forSomeone ? 'your' : 'my'} ${y}`;
   const cakeYear = $derived(goodYear(year));
   const usualName = $derived(nameFor(cakeYear));
-  const draft = $derived({ name: name.trim() || usualName, line, year: cakeYear, look, wins: moments });
+  const draft = $derived({
+    name: name.trim() || usualName,
+    line,
+    to,
+    from,
+    year: cakeYear,
+    look,
+    moments,
+  });
+
+  const nobody = $derived(forSomeone && !to.trim());
+  const empty = $derived(moments.findIndex((moment) => !moment.title.trim()));
+  const noEmoji = $derived(moments.findIndex((moment) => moment.topping === 'e:'));
+  const missing = $derived.by(() => {
+    if (nobody) return 'Write who it is for first';
+    if (empty >= 0) return 'Fill in every moment first';
+    if (noEmoji >= 0) return 'Add the missing emoji first';
+    return '';
+  });
 
   export function edit() {
     if (evening.moving) return;
     open = true;
     if (unfinished) return;
     unfinished = true;
-    const mine = loadMine();
-    name = mine && mine.name !== nameFor(mine.year) ? mine.name : ''; // the usual name follows the year
-    line = mine?.line ?? '';
-    year = mine?.year ?? THIS_YEAR;
-    look = { ...(mine ?? evening.cake).look };
-    moments = mine?.wins ?? ['star', 'heart', 'cup'].map((k) => ({ k, t: '', s: '' }));
-    missing = false;
+    fill(forSomeone ? loadGift() : loadMine());
   }
 
-  const isPicked = (f) => Object.entries(flavour(f)).every(([key, value]) => look[key] === value);
-  const isEmoji = (moment) => moment.k.startsWith('e:');
+  // Start from a saved cake, or from an empty one
+  function fill(cake) {
+    saved = !!cake;
+    name = cake && cake.name !== nameFor(cake.year) ? cake.name : ''; // the usual name follows the year
+    line = cake?.line ?? '';
+    to = cake?.to ?? '';
+    from = cake?.from ?? '';
+    year = cake?.year ?? THIS_YEAR;
+    look = { ...(cake ?? evening.cake).look };
+    moments = cake?.moments ?? ['star', 'heart', 'cup'].map(emptyMoment);
+    tried = false;
+  }
+
+  const isPicked = (flavour) => Object.entries(lookOf(flavour)).every(([key, value]) => look[key] === value);
+  const isEmoji = (moment) => moment.topping.startsWith('e:');
   const focus = (id) => tick().then(() => document.getElementById(id)?.focus());
 
-  // One emoji can be several characters long, such as a family or a flag
-  function firstCharacter(text) {
-    text = text.trim();
-    if (!text) return '';
-    const [first] = window.Intl?.Segmenter
-      ? Array.from(new Intl.Segmenter().segment(text), (part) => part.segment)
-      : [...text];
-    return first.slice(0, 16);
+  // Typing another emoji replaces the first. Some keyboards build a word before they offer an emoji,
+  // so nothing changes until they are done.
+  function typeEmoji(moment, e) {
+    if (e.isComposing) return;
+    const box = e.currentTarget;
+    const typed = e.data?.trim() || box.value.trim();
+    const emoji = charactersOf(typed).at(-1)?.slice(0, 16) ?? '';
+    moment.topping = 'e:' + emoji;
+    if (box.value !== emoji) box.value = emoji;
   }
 
   function pickTopping(i, kind) {
-    moments[i].k = kind;
+    moments[i].topping = kind;
     if (kind === 'e:') focus(`emoji${i}`);
   }
   function add() {
     const kinds = Object.keys(TOPPINGS);
-    moments.push({ k: kinds[moments.length % kinds.length], t: '', s: '' });
+    moments.push(emptyMoment(kinds[moments.length % kinds.length]));
     focus(`title${moments.length - 1}`);
   }
   function moveUp(i) {
     moments.splice(i - 1, 0, ...moments.splice(i, 1));
+  }
+
+  // The question stays with its moment until the cake is done. It is not saved.
+  function ask(i) {
+    moments[i].question = questions[asked++ % questions.length];
+    focus(`title${i}`);
   }
 
   function cancel() {
@@ -70,22 +115,39 @@
   }
 
   function save() {
-    const empty = moments.findIndex((moment) => !moment.t.trim());
-    missing = empty >= 0;
-    if (missing) return focus(`title${empty}`);
+    tried = true;
+    if (nobody) return focus('cake-to');
+    if (empty >= 0) return focus(`title${empty}`);
+    if (noEmoji >= 0) return focus(`emoji${noEmoji}`);
     if (evening.viewing) history.replaceState(null, '', location.pathname + location.search);
     unfinished = false;
     open = false;
     evening.saveCake(clean($state.snapshot(draft)));
+    onsave();
   }
 </script>
 
-<Dialog bind:open label="Make your cake">
-  <div class="preview" style:background={look.b}>
+<Dialog bind:open {label}>
+  <div class="preview">
+    <svg class="backdrop" aria-hidden="true">
+      <rect width="100%" height="100%" fill={look.background} />
+    </svg>
     <Cake cake={draft} viewBox="40 60 320 300" aria-label="Cake preview" width="100%" height="100%" />
   </div>
-  <h2>Make your cake</h2>
-  <div class="two">
+  <h2>{label}</h2>
+  {#if forSomeone}
+    <div class="columns">
+      <div>
+        <label for="cake-to">For</label>
+        <input id="cake-to" maxlength="20" placeholder="Their name" bind:value={to} />
+      </div>
+      <div>
+        <label for="cake-from">From</label>
+        <input id="cake-from" maxlength="20" placeholder="Your name (optional)" bind:value={from} />
+      </div>
+    </div>
+  {/if}
+  <div class="columns">
     <div>
       <label for="cake-name">Cake name</label>
       <input id="cake-name" maxlength="28" placeholder={usualName} bind:value={name} />
@@ -96,27 +158,45 @@
     </div>
   </div>
 
-  <label for="cake-line">Line under the name</label>
-  <input id="cake-line" maxlength="50" placeholder={TAGLINE} bind:value={line} />
+  {#if !forSomeone}
+    <label for="cake-line">Line under the name</label>
+    <input id="cake-line" maxlength="50" placeholder={TAGLINE} bind:value={line} />
+  {/if}
 
   <h3>Flavour</h3>
   <div class="flavours">
-    {#each FLAVOURS as f (f[0])}
-      <button type="button" aria-pressed={isPicked(f)} onclick={() => (look = flavour(f))}>
-        <i style:background={f[1]} style:border-color={f[3]}></i>{f[0]}<small>{f[5]}</small>
+    {#each FLAVOURS as flavour (flavour.name)}
+      <button type="button" aria-pressed={isPicked(flavour)} onclick={() => (look = lookOf(flavour))}>
+        <svg aria-hidden="true">
+          <rect
+            width="100%"
+            height="100%"
+            rx="9"
+            fill={flavour.frosting}
+            stroke={flavour.background}
+            stroke-width="8"
+          />
+        </svg>
+        {flavour.name}<small>{flavour.note}</small>
       </button>
     {/each}
   </div>
-  <div class="two">
-    <div><label for="frosting">Frosting</label><input type="color" id="frosting" bind:value={look.f} /></div>
-    <div><label for="side">Cake side</label><input type="color" id="side" bind:value={look.s} /></div>
+  <div class="columns">
     <div>
-      <label for="backdrop">Background</label><input type="color" id="backdrop" bind:value={look.b} />
+      <label for="frosting">Frosting</label><input type="color" id="frosting" bind:value={look.frosting} />
+    </div>
+    <div><label for="side">Cake side</label><input type="color" id="side" bind:value={look.side} /></div>
+    <div>
+      <label for="backdrop">Background</label><input
+        type="color"
+        id="backdrop"
+        bind:value={look.background}
+      />
     </div>
     <div>
       <label for="sponge">Inside</label>
-      <select id="sponge" bind:value={look.g}>
-        {#each Object.entries(SPONGES) as [key, [label]] (key)}<option value={key}>{label}</option>{/each}
+      <select id="sponge" bind:value={look.sponge}>
+        {#each Object.entries(SPONGES) as [key, { name }] (key)}<option value={key}>{name}</option>{/each}
       </select>
     </div>
   </div>
@@ -127,17 +207,22 @@
     <div class="moment">
       <select
         aria-label="Topping slice {i + 1}"
-        value={isEmoji(moment) ? 'e:' : moment.k}
+        value={isEmoji(moment) ? 'e:' : moment.topping}
         onchange={(e) => pickTopping(i, e.currentTarget.value)}
       >
-        {#each Object.entries(TOPPINGS) as [key, [label]] (key)}<option value={key}>{label}</option>{/each}
+        {#each Object.entries(TOPPINGS) as [key, { name }] (key)}<option value={key}>{name}</option>{/each}
         <option value="e:">Your own emoji</option>
       </select>
-      <button class="q" aria-label="Move slice {i + 1} up" disabled={i === 0} onclick={() => moveUp(i)}>
+      <button
+        class="secondary"
+        aria-label="Move slice {i + 1} up"
+        disabled={i === 0}
+        onclick={() => moveUp(i)}
+      >
         ↑
       </button>
       <button
-        class="q"
+        class="secondary"
         aria-label="Remove slice {i + 1}"
         disabled={moments.length < 3}
         onclick={() => moments.splice(i, 1)}
@@ -149,8 +234,9 @@
           id="emoji{i}"
           placeholder="Add one emoji"
           aria-label="Emoji slice {i + 1}"
-          value={moment.k.slice(2)}
-          oninput={(e) => (moment.k = 'e:' + firstCharacter(e.currentTarget.value))}
+          value={moment.topping.slice(2)}
+          oninput={(e) => typeEmoji(moment, e)}
+          oncompositionend={(e) => typeEmoji(moment, e)}
         />
       {/if}
       <input
@@ -158,23 +244,34 @@
         maxlength="60"
         placeholder="What happened?"
         aria-label="Moment {i + 1}"
-        bind:value={moment.t}
+        bind:value={moment.title}
       />
+      {#if moment.question || !moment.title.trim()}
+        <div class="helper">
+          <span role="status">{moment.question}</span>
+          <button class="link" onclick={() => ask(i)}>
+            {moment.question ? 'Ask me another' : 'Help me remember'}
+          </button>
+        </div>
+      {/if}
       <input
         maxlength="140"
         placeholder="Short story (optional)"
         aria-label="Story {i + 1}"
-        bind:value={moment.s}
+        bind:value={moment.story}
       />
     </div>
   {/each}
 
   <div class="row">
-    <button class="q" disabled={moments.length >= MOST_MOMENTS} onclick={add}>
+    <button class="secondary" disabled={moments.length >= MOST_MOMENTS} onclick={add}>
       Add a moment ({moments.length} of {MOST_MOMENTS})
     </button>
-    <button class="q" onclick={cancel}>Cancel</button>
-    <button onclick={save}>{missing ? 'Fill in every moment first' : 'Done, light the candles'}</button>
+    {#if forSomeone && saved}<button class="secondary" onclick={() => fill(null)}>
+        Start a new one
+      </button>{/if}
+    <button class="secondary" onclick={cancel}>Cancel</button>
+    <button onclick={save}>{(tried && missing) || 'Done, light the candles'}</button>
   </div>
 </Dialog>
 
@@ -186,13 +283,19 @@
     height: 190px;
     margin: -20px -20px 14px;
   }
-  .two {
+  .backdrop {
+    position: absolute;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+  }
+  .columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 12px;
   }
-  .two input[type='color'] {
+  .columns input[type='color'] {
     padding: 4px;
     height: 46px;
   }
@@ -220,11 +323,10 @@
     font-size: 13px;
     line-height: 1.2;
   }
-  .flavours i {
-    display: block;
+  .flavours svg {
+    width: 100%;
     height: 26px;
     border-radius: 9px;
-    border: 4px solid;
   }
   .help {
     margin: 14px 0 8px;
@@ -242,5 +344,13 @@
   .moment button {
     padding: 6px 16px;
     min-height: 46px;
+  }
+  .helper {
+    grid-column: 1/-1;
+    display: grid;
+    justify-items: start;
+  }
+  .helper button {
+    padding: 4px 0;
   }
 </style>

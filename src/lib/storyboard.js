@@ -16,10 +16,12 @@ const LONGEST = 58; // Instagram cuts a Story at 60 seconds
 
 // How long each slice stays on its plate. With words, long enough to read them.
 function holds(cake, withMoments) {
-  const { wins } = cake;
-  if (!withMoments) return wins.map(() => (wins.length > 5 ? 0.9 : 1.3)); // big cakes move on sooner
-  const reading = wins.map(({ t, s }) => Math.max(1.6, 0.8 + 0.045 * (t.length + s.length)));
-  const room = LONGEST - BURN - BLOW - LIGHTS_ON - ENDING - wins.length * (PULL + CLEAR + TURN);
+  const { moments } = cake;
+  if (!withMoments) return moments.map(() => (moments.length > 5 ? 0.9 : 1.3)); // big cakes move on sooner
+  const reading = moments.map(({ title, story }) =>
+    Math.max(1.6, 0.8 + 0.045 * (title.length + story.length)),
+  );
+  const room = LONGEST - BURN - BLOW - LIGHTS_ON - ENDING - moments.length * (PULL + CLEAR + TURN);
   const total = reading.reduce((sum, time) => sum + time, 0);
   return total > room ? reading.map((time) => (time * room) / total) : reading;
 }
@@ -27,7 +29,7 @@ function holds(cake, withMoments) {
 const mix = (from, to, progress) => from + (to - from) * cubicInOut(progress);
 
 export function storyboard(cake, { withMoments = false } = {}) {
-  const count = cake.wins.length;
+  const count = cake.moments.length;
   const hold = holds(cake, withMoments);
   const eaten = (i) => new Set(Array.from({ length: i }, (_, j) => j));
   const start = turnTo(cake, 0) + 20;

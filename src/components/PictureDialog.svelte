@@ -13,11 +13,20 @@
   const draw = { cake: cakePicture, receipt: receiptPicture, voucher: voucherPicture };
   const styles = { cake: 'Just the cake', receipt: 'Receipt style' };
 
+  let wanted; // the drawing we are waiting for, if any
+
   export async function show(kind) {
-    picture = await draw[kind](evening.cake, evening.wish);
+    const drawing = (wanted = draw[kind](evening.cake, evening.wish));
+    const drawn = await drawing;
+    if (wanted !== drawing) return; // closed, or asked for another one, in the meantime
+    picture = drawn;
     message = picture.message;
     open = true;
   }
+
+  $effect(() => {
+    if (!open) wanted = undefined;
+  });
 
   function save() {
     const link = document.createElement('a');
@@ -40,13 +49,13 @@
   <div class="row">
     {#if !inClaude}<button onclick={save}>Save image</button>{/if}
     {#if picture.kind === 'voucher'}
-      <button class="q" onclick={changeWish}>Change wish</button>
+      <button class="secondary" onclick={changeWish}>Change wish</button>
     {:else}
       {#each Object.entries(styles) as [kind, name] (kind)}
-        {#if kind !== picture.kind}<button class="q" onclick={() => show(kind)}>{name}</button>{/if}
+        {#if kind !== picture.kind}<button class="secondary" onclick={() => show(kind)}>{name}</button>{/if}
       {/each}
     {/if}
-    <button class="q" onclick={() => (open = false)}>Close</button>
+    <button class="secondary" onclick={() => (open = false)}>Close</button>
   </div>
 </Dialog>
 
