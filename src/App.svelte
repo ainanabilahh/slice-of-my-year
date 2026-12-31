@@ -84,8 +84,10 @@
 
 <style>
   main {
-    overflow: clip;
+    max-width: 960px;
     min-height: 100%;
+    margin: 0 auto;
+    overflow-y: clip; /* the candlelight may still spread past the sides */
     display: grid;
     grid-template-rows: auto minmax(260px, 1fr) auto auto;
   }
