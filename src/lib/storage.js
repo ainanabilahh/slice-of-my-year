@@ -20,6 +20,9 @@ const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
 const topOK = (k) =>
   typeof k === 'string' &&
   (Object.hasOwn(TOPPINGS, k) || (k.startsWith('e:') && k.length > 2 && k.length < 20));
+// One for each month
+export const MOST_MOMENTS = 12;
+
 // Checks a cake that came from storage or a link, and fixes what it can
 export const clean = (c) => {
   if (!c || !Array.isArray(c.wins) || c.wins.length < 2) return null;
@@ -35,7 +38,7 @@ export const clean = (c) => {
       b: hex(l.b, d.b),
       g: Object.hasOwn(SPONGES, l.g) ? l.g : d.g,
     },
-    wins: c.wins.slice(0, 8).map((w) => ({
+    wins: c.wins.slice(0, MOST_MOMENTS).map((w) => ({
       k: topOK(w?.k) ? w.k : 'star',
       t: String(w?.t || '').slice(0, 60),
       s: String(w?.s || '').slice(0, 140),

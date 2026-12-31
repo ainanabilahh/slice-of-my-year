@@ -3,7 +3,7 @@
   import { evening } from '../lib/evening.svelte.js';
   import { FLAVOURS, SPONGES, flavour } from '../lib/flavours.js';
   import { THIS_YEAR } from '../lib/sample.js';
-  import { clean, loadMine } from '../lib/storage.js';
+  import { MOST_MOMENTS, clean, loadMine } from '../lib/storage.js';
   import { TOPPINGS } from '../lib/toppings.js';
   import Cake from './Cake.svelte';
   import Dialog from './Dialog.svelte';
@@ -106,7 +106,7 @@
   </div>
 
   <h3>Moments</h3>
-  <p class="help">One moment per slice. Add 2 to 8.</p>
+  <p class="help">Add up to {MOST_MOMENTS} moments, one for each slice.</p>
   {#each moments as moment, i (moment)}
     <div class="moment">
       <select
@@ -154,7 +154,9 @@
   {/each}
 
   <div class="row">
-    <button class="q" disabled={moments.length > 7} onclick={add}>Add a moment</button>
+    <button class="q" disabled={moments.length >= MOST_MOMENTS} onclick={add}>
+      Add a moment ({moments.length} of {MOST_MOMENTS})
+    </button>
     <button class="q" onclick={() => (open = false)}>Cancel</button>
     <button onclick={save}>{missing ? 'Fill in every moment first' : 'Done, light the candles'}</button>
   </div>

@@ -23,6 +23,12 @@ test('a cake survives the trip through a link', () => {
   assert.deepEqual(unpack(pack(cake)), cake);
 });
 
+test('a full cake with long stories in any language still fits in a link', () => {
+  const full = { ...cake, wins: Array(12).fill({ k: 'star', t: '日'.repeat(60), s: '本'.repeat(140) }) };
+  assert.deepEqual(unpack(pack(full)), full);
+  assert.ok(pack(full).length < 11900); // fromLink() ignores longer ones
+});
+
 test('links made by the first version of the page still open', () => {
   // Made with pack() from the single-file index.html
   const old =
@@ -48,7 +54,7 @@ test('unknown toppings, sponges and colours fall back to safe ones', () => {
   );
 });
 
-test('a cake needs two moments and keeps at most eight', () => {
+test('a cake needs two moments and keeps at most twelve', () => {
   assert.equal(clean({ ...cake, wins: cake.wins.slice(1) }), null);
-  assert.equal(clean({ ...cake, wins: Array(12).fill(cake.wins[0]) }).wins.length, 8);
+  assert.equal(clean({ ...cake, wins: Array(15).fill(cake.wins[0]) }).wins.length, 12);
 });

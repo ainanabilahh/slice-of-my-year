@@ -89,12 +89,12 @@ class Evening {
     this.screen = { name, i: this.#i };
   }
 
-  // Someone blew for this many seconds. Each candle needs a bit more breath.
+  // Someone blew for this many seconds. Each candle needs a bit more breath, but big cakes stay quick.
   blow(duration) {
     if (this.out.length >= this.count) return;
     this.now = seconds();
     this.#blown += duration;
-    const out = Math.min(this.count, Math.floor(this.#blown / 0.38));
+    const out = Math.min(this.count, Math.floor(this.#blown / Math.min(0.38, 3 / this.count)));
     this.out = Array.from({ length: out }, (_, j) => this.out[j] ?? this.now);
     this.light.set(0.8 - (0.35 * out) / this.count, NOW);
     if (out === this.count) {

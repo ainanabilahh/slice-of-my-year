@@ -40,6 +40,9 @@
 
   const count = $derived(cake.wins.length);
   const width = $derived(sliceAngle(cake));
+  // How far from the middle the candles stand, as part of the radius
+  const candleRing = $derived(count > 8 ? 0.36 : 0.27);
+  const toppingSize = $derived(count > 9 ? 0.65 : count > 6 ? 0.8 : 0.95);
 
   // Slices still on the big plate, furthest first so that near ones cover them
   const slices = $derived(
@@ -57,9 +60,9 @@
     slices
       .flatMap(({ i, middle }) => {
         const topping = { id: `topping${i}`, i, middle, depth: sin(middle) * 0.63 };
-        const candle = { id: `candle${i}`, i, candle: true, depth: sin(middle) * 0.27 };
+        const candle = { id: `candle${i}`, i, candle: true, depth: sin(middle) * candleRing };
         return lit && i < count
-          ? [topping, { ...candle, ...point(CENTRE, middle, RADIUS * 0.27, HEIGHT) }]
+          ? [topping, { ...candle, ...point(CENTRE, middle, RADIUS * candleRing, HEIGHT) }]
           : [topping];
       })
       .sort((a, b) => a.depth - b.depth),
@@ -119,7 +122,7 @@
     {#if item.candle}
       <Candle i={item.i} x={item.x} y={item.y} {light} {now} {blowing} wentOut={out[item.i]} />
     {:else}
-      {@render topping(item.i, item.middle, CENTRE, count > 6 ? 0.8 : 0.95)}
+      {@render topping(item.i, item.middle, CENTRE, toppingSize)}
     {/if}
   {/each}
 
