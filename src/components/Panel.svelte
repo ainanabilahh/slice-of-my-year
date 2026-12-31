@@ -1,0 +1,119 @@
+<script>
+  import { evening } from '../lib/evening.svelte.js';
+  import { inClaude } from '../lib/mic.js';
+  import BlowPanel from './BlowPanel.svelte';
+
+  let { onmake, onshare, onpicture } = $props();
+
+  let wishText = $state('');
+  let wishBox = $state();
+
+  const year = $derived(evening.cake.year);
+  const screen = $derived(evening.screen);
+  const canShare = $derived(evening.own && !inClaude);
+  const wishDayCame = $derived(new Date() >= new Date(year + 1, 11, 31));
+
+  // Coming back to change the wish: start from the old one, ready to type
+  export function askForWish() {
+    evening.askForWish();
+    queueMicrotask(() => wishBox?.focus());
+  }
+
+  function saveWish() {
+    const text = wishText.trim();
+    if (!text) return wishBox.focus();
+    evening.makeWish(text);
+    onpicture('voucher');
+  }
+
+  $effect(() => {
+    if (screen?.name === 'wish') wishText = evening.wish ?? '';
+  });
+</script>
+
+<section aria-live="polite">
+  {#key screen}
+    {#if screen?.name === 'lit'}
+      <BlowPanel {onmake} />
+    {:else if screen?.name === 'cut'}
+      <h2>{screen.i ? 'Cut another one' : 'Something is hiding inside'}</h2>
+      <button onclick={() => evening.cut()}>Cut this slice</button>
+      <p>Or swipe across the cake. Slices left: {evening.count - screen.i}.</p>
+    {:else if screen?.name === 'win'}
+      {const moment = $derived(evening.cake.wins[screen.i])}
+      <h2>{moment.t}</h2>
+      {#if moment.s}<p>{moment.s}</p>{/if}
+      <button onclick={() => evening.next()}>
+        {screen.i < evening.count - 1 ? 'Next slice' : 'Last slice'}
+      </button>
+    {:else if screen?.name === 'wish'}
+      <h2>This slice is for {year + 1}</h2>
+      <label for="wish">What do you want to celebrate next year?</label>
+      <textarea id="wish" maxlength="200" bind:value={wishText} bind:this={wishBox}></textarea>
+      <div class="row">
+        <button onclick={saveWish}>Save as a voucher</button>
+        <button class="q" onclick={() => evening.finish()}>Not now</button>
+      </div>
+    {:else if screen?.name === 'end'}
+      <h2>{evening.count} moments. What a sweet year.</h2>
+      {#if evening.viewing}
+        <p>What would be on yours?</p>
+        <div class="row">
+          <button onclick={onmake}>Make your own</button>
+          <button class="q" onclick={() => evening.replay()}>Replay</button>
+        </div>
+      {:else}
+        <p>
+          {#if !evening.wish}
+            The {year + 1} slice is still empty.
+          {:else if wishDayCame}
+            Your {year + 1} wish: {evening.wish}
+          {:else}
+            Keep your {year + 1} voucher image somewhere safe. This page may not remember your wish.
+          {/if}
+        </p>
+        <div class="row">
+          {#if canShare}<button onclick={onshare}>Share cake</button>{/if}
+          <button class={{ q: canShare }} onclick={() => onpicture('titles')}>Save {year} as image</button>
+          <button class="q" onclick={() => evening.replay()}>Replay</button>
+          <button class="q" onclick={() => (evening.wish ? onpicture('voucher') : askForWish())}>
+            {evening.wish ? `Save ${year + 1} voucher` : `Fill the ${year + 1} slice`}
+          </button>
+        </div>
+      {/if}
+    {/if}
+  {/key}
+</section>
+
+<style>
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 8px 20px 28px;
+    text-align: center;
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    align-content: start;
+    min-height: 212px;
+    background: var(--table);
+    transition: background 0.7s;
+  }
+  section :global(h2) {
+    font-size: clamp(25px, 6.5vw, 36px);
+    overflow-wrap: anywhere;
+  }
+  section :global(p) {
+    max-width: 44ch;
+    overflow-wrap: anywhere;
+  }
+  textarea {
+    width: min(100%, 420px);
+    min-height: 76px;
+    border: 0;
+    border-radius: 16px;
+    padding: 12px 14px;
+    background: #fff;
+    color: #3b0d2b;
+  }
+</style>

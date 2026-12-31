@@ -1,0 +1,126 @@
+/* Shared by every component. Styles for one component live inside it. */
+:root {
+  --bg: #3b0d2b;
+  --table: #54153d;
+  --ink: #fff3e2;
+  --head: Grandstander, 'Trebuchet MS', sans-serif;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body,
+#app {
+  height: 100%;
+}
+body {
+  margin: 0;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 Figtree,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  transition:
+    background 0.7s,
+    color 0.7s;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+}
+button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 24px;
+  font-weight: 700;
+  background: var(--ink);
+  color: var(--bg);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button.q {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+button:disabled {
+  opacity: 0.5;
+}
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #3b0d2b;
+}
+h1,
+h2 {
+  font-family: var(--head);
+  font-weight: 800;
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+label {
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+dialog {
+  --ink: #3b0d2b;
+  --bg: #fff;
+  border: 0;
+  border-radius: 24px;
+  padding: 20px;
+  width: min(94vw, 560px);
+  max-height: 90vh;
+  overflow: auto;
+  background: #fff;
+  color: #3b0d2b;
+  color-scheme: light;
+}
+dialog::backdrop {
+  background: #3b0d2bcc;
+}
+dialog h2 {
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+dialog h3 {
+  font: 800 21px/1.1 var(--head);
+  margin: 18px 0 6px;
+}
+dialog input,
+dialog select {
+  width: 100%;
+  min-height: 46px;
+  border: 2px solid #d9c3cf;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #fff;
+}
+dialog .row {
+  margin-top: 16px;
+}
