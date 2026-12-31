@@ -13,4 +13,5 @@ export default [
       'svelte/no-inline-styles': ['error', { allowTransitions: false }],
     },
   },
+  { files: ['netlify/**'], languageOptions: { globals: globals.node } },
 ];

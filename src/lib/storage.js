@@ -87,3 +87,5 @@ export const loadGift = () => fromSaved(store.get('kek-gift')); // the last cake
 export const saveGift = (cake) => store.set('kek-gift', toSaved(cake));
 export const loadWish = (year) => store.get('kek-wish-' + year);
 export const saveWish = (year, wish) => store.set('kek-wish-' + year, wish);
+export const loadCounted = () => store.get('kek-counted');
+export const saveCounted = (counted) => store.set('kek-counted', counted);

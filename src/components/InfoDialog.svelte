@@ -29,6 +29,10 @@
       IP address. The company hosting this site may keep normal visitor logs.
     </li>
     <li>
+      <b>Cakes are counted.</b> When you finish your first cake, this site adds one to a total. Your name, your
+      moments and your cake are not sent.
+    </li>
+    <li>
       <b>Just for fun.</b> This is a free personal project, offered as it is, and not connected to any brand. The
       receipt is pretend and has no value.
     </li>

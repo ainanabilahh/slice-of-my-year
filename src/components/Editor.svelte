@@ -1,5 +1,6 @@
 <script>
   import { tick } from 'svelte';
+  import { countMe } from '../lib/count.js';
   import { evening } from '../lib/evening.svelte.js';
   import { FLAVOURS, SPONGES, lookOf } from '../lib/flavours.js';
   import { QUESTIONS, QUESTIONS_ABOUT_THEM } from '../lib/questions.js';
@@ -124,6 +125,7 @@
     open = false;
     evening.saveCake(clean($state.snapshot(draft)));
     onsave();
+    countMe();
   }
 </script>
 
